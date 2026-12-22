@@ -1,0 +1,9 @@
+# Lokale/rechnerspezifische Dateien - nicht versionieren
+config.php
+config.local.php
+*.log
+
+# Betriebssystem- und Editor-Artefakte
+Thumbs.db
+.DS_Store
+desktop.ini

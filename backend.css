@@ -1,0 +1,299 @@
+/* ============================================================
+   WBCE Watchdog – backend.css
+   Design System „WBCE 1.7 Backend“: Kern-Klassen cp-*, Farben nur
+   über die Kern-Tokens. WBCE 1.5/1.6 bekommen Tokens und cp-*-Klassen
+   aus css/fallback16.css. Jede Regel hängt am Wrapper .wbce_watchdog-tool,
+   eigene Klassen tragen das Präfix wd-.
+   @module   wbce_watchdog
+   @version  0.7.0
+   @author   Jürgen Auerbach
+   @license  GNU General Public License
+   ============================================================ */
+
+/* Themes legen den Inhalt in eine Layout-Tabelle; contain nimmt das Tool aus deren Breitenberechnung. */
+.wbce_watchdog-tool { contain: inline-size; container: wdtool / inline-size; }
+
+/* Reiter brechen um statt abgeschnitten zu werden (Kern: overflow hidden ohne Umbruch). */
+.wbce_watchdog-tool nav.cp-tabs ul { flex-wrap: wrap; justify-content: flex-end; overflow: visible; }
+
+/* ── Bausteine ── */
+.wbce_watchdog-tool .wd-pad,
+.wbce_watchdog-tool .cp-card-body.wd-pad { padding: .7rem 1rem; }
+.wbce_watchdog-tool .wd-dim { color: var(--text-dim); }
+.wbce_watchdog-tool .wd-mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.wbce_watchdog-tool .wd-table-wrap { overflow-x: auto; position: relative; }
+.wbce_watchdog-tool .wd-inline { display: inline-flex; align-items: center; gap: .4rem; }
+.wbce_watchdog-tool .cp-buttons-row { padding-top: .5rem; padding-bottom: .5rem; flex-wrap: wrap; }
+.wbce_watchdog-tool .cp-card-foot { flex-wrap: wrap; padding-top: .5rem; padding-bottom: .5rem; }
+.wbce_watchdog-tool .cp-card-head h2.wd-card-title { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; display: block; }
+.wbce_watchdog-tool .cp-card-head .fa { color: currentColor; }
+
+/* Kennzahlen */
+.wbce_watchdog-tool .wd-stat-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; margin: 0; padding: 0;
+}
+.wbce_watchdog-tool .wd-stat {
+    margin: 0; padding: .7rem .9rem; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface);
+}
+.wbce_watchdog-tool .wd-stat dt {
+    font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: color-mix(in srgb, var(--text-dim) 70%, var(--text));
+}
+.wbce_watchdog-tool .wd-stat dd { margin: .2rem 0 0; font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.wbce_watchdog-tool .wd-stat dd .wd-dim { font-size: .78rem; font-weight: 400; }
+.wbce_watchdog-tool .wd-stat.is-warn { background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+
+/* Statuszeilen „Letzter Lauf“ und Ereignisse: Symbol in Statusfarbe */
+.wbce_watchdog-tool .wd-ico-ok   { color: color-mix(in srgb, var(--success) 50%, var(--text)); }
+.wbce_watchdog-tool .wd-ico-warn { color: color-mix(in srgb, var(--warning) 45%, var(--text)); }
+.wbce_watchdog-tool .wd-ico-err  { color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+.wbce_watchdog-tool .wd-ico-muted { color: var(--text-dim); }
+.wbce_watchdog-tool .wd-event-msg {
+    margin: .4rem 0 0; padding: .5rem; max-height: 14rem; overflow: auto; white-space: pre-wrap;
+    font-family: var(--font-mono); font-size: .78rem; background: var(--surface3); border-radius: var(--r);
+}
+.wbce_watchdog-tool details.wd-event-details summary { cursor: pointer; color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
+
+/* Feeds: Zeilen mit Schalter, Bezeichnung, Adresse, Entfernen */
+.wbce_watchdog-tool .wd-feeds { display: flex; flex-direction: column; gap: .4rem; }
+.wbce_watchdog-tool .wd-feed-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.wbce_watchdog-tool .cp-card input.wd-feed-label.wd-feed-label { width: 12rem; max-width: 100%; }
+.wbce_watchdog-tool .cp-card input.wd-feed-url.wd-feed-url { width: 26rem; max-width: 100%; flex: 1 1 16rem; }
+
+/* Auswahllisten aus Kontrollkästchen */
+.wbce_watchdog-tool .wd-check-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .3rem 1rem; margin: 0; padding: 0; border: 0;
+}
+.wbce_watchdog-tool .wd-check { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 400; }
+
+/* Feldbreiten (das Theme setzt Felder auf 300px, daher doppelte Klasse) */
+.wbce_watchdog-tool .cp-card input.wd-w-s.wd-w-s { width: 6rem; }
+.wbce_watchdog-tool .cp-card input.wd-w-l.wd-w-l { width: 30rem; max-width: 100%; }
+.wbce_watchdog-tool .wd-input-wrap { display: inline-flex; align-items: center; gap: .3rem; width: 100%; max-width: 300px; }
+
+/* Geheimnisse und Adressen zum Kopieren */
+.wbce_watchdog-tool .wd-code {
+    display: block; padding: .4rem .6rem; font-family: var(--font-mono); font-size: .82rem; overflow-wrap: anywhere;
+    background: var(--surface3); border-radius: var(--r); color: var(--text);
+}
+
+/* ── Accordion: Karte mit aufklappbarem Inhalt ──
+   Kopf = cp-card-head; Knopf (aria-expanded) schaltet den Inhalt, der Schalter
+   rechts daneben ist ein eigenes Bedienelement und klappt nichts auf. */
+.wbce_watchdog-tool .wd-acc { margin-bottom: .75rem; }
+.wbce_watchdog-tool .wd-acc > .cp-card-head { padding: 0 1rem 0 0; gap: .5rem; }
+.wbce_watchdog-tool .wd-acc:not(.is-open) > .cp-card-head { border-bottom-color: transparent; border-radius: var(--r); }
+.wbce_watchdog-tool .wd-acc-toggle {
+    flex: 1 1 auto; display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin: 0; padding: .45rem 0 .45rem 1rem;
+    background: none; border: 0; border-radius: var(--r); color: inherit; font: inherit; text-align: left; cursor: pointer;
+    text-transform: none; letter-spacing: normal; box-shadow: none;
+}
+.wbce_watchdog-tool .wd-acc-toggle:hover .wd-acc-title { color: var(--text); }
+.wbce_watchdog-tool .wd-acc-chevron { flex: none; width: .9rem; transition: transform .15s ease; }
+.wbce_watchdog-tool .wd-acc.is-open .wd-acc-chevron { transform: rotate(90deg); }
+.wbce_watchdog-tool .wd-acc-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.wbce_watchdog-tool .wd-acc-title {
+    font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: color-mix(in srgb, var(--text-dim) 70%, var(--text));
+}
+.wbce_watchdog-tool .wd-acc-hint { font-size: .78rem; font-weight: 400; text-transform: none; letter-spacing: normal; color: var(--text-dim); }
+.wbce_watchdog-tool .wd-acc-switch { flex: none; display: inline-flex; align-items: center; }
+.wbce_watchdog-tool .wd-acc-body[hidden] { display: none; }
+
+/* Spendenhinweis (nur Hub) */
+.wbce_watchdog-tool .wd-donate .cp-card-body { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .7rem 1rem; }
+.wbce_watchdog-tool .wd-donate-text { flex: 1 1 20rem; margin: 0; }
+.wbce_watchdog-tool .wd-donate .fa-heart { color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+.wbce_watchdog-tool .wd-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; margin: 0; padding: 0;
+    background: none; border: 1px solid transparent; border-radius: var(--r); color: var(--text-dim); cursor: pointer; font: inherit;
+}
+.wbce_watchdog-tool .wd-icon-btn:hover { color: var(--text); border-color: var(--border); }
+
+/* Leerzustand */
+.wbce_watchdog-tool .wd-empty,
+.wbce_watchdog-tool .cp-card-body.wd-empty { padding: 1.5rem 1rem; text-align: center; color: var(--text-dim); }
+.wbce_watchdog-tool .wd-empty .fa { font-size: 1.6rem; display: block; margin-bottom: .4rem; }
+.wbce_watchdog-tool .wd-empty-title { font-weight: 700; color: var(--text); }
+
+/* Ladeanzeige der Aktionsknöpfe (backend.js) */
+.wbce_watchdog-tool button.is-busy,
+.wbce_watchdog-tool button.is-busy:hover { cursor: progress; }
+.wbce_watchdog-tool button .cp-spinner { vertical-align: -.1em; }
+
+
+/* Zwischenüberschriften über Gruppen von Karten */
+.wbce_watchdog-tool h2.wd-group-title {
+    margin: 1.4rem 0 .6rem; padding: 0; border: 0; background: none;
+    font-size: .95rem; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: normal;
+}
+.wbce_watchdog-tool .wd-stat-grid { margin-bottom: 1rem; }
+
+/* Satellites (Hub) */
+.wbce_watchdog-tool .wd-sat { margin: 0; border-bottom: 2px solid var(--border); }
+.wbce_watchdog-tool .wd-sat:last-child { border-bottom: 0; }
+.wbce_watchdog-tool .wd-sat-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; padding: .7rem 1rem .3rem;
+}
+.wbce_watchdog-tool h3.wd-sat-title {
+    margin: 0; padding: 0; border: 0; background: none; font-size: .95rem; font-weight: 700; color: var(--text);
+}
+.wbce_watchdog-tool .wd-sat .cp-buttons-row { border-top: 0; background: none; }
+
+/* Ereignistabelle */
+.wbce_watchdog-tool .wd-nowrap { white-space: nowrap; }
+.wbce_watchdog-tool table.cp-table tbody tr td.wd-nowrap { white-space: nowrap; }
+.wbce_watchdog-tool .wd-event-cell { min-width: 14rem; }
+.wbce_watchdog-tool .cp-badge .fa { margin-right: .2em; }
+
+/* Ladeanzeige: bei „weniger Bewegung“ dreht der Spinner nicht */
+@media (prefers-reduced-motion: reduce) {
+    .wbce_watchdog-tool .fa-spin { animation: none; }
+}
+
+/* ── begründete Ausnahmen an Kern-Klassen ── */
+
+/* Kontraste nach Leitfaden: hält 4,5:1 in Kern-Standard, Argos und Flat (auch ältere Stände). */
+.wbce_watchdog-tool .cp-badge,
+.wbce_watchdog-tool .cp-badge--muted { color: color-mix(in srgb, var(--text-dim) 70%, var(--text)); }
+.wbce_watchdog-tool .cp-badge--live  { background: var(--success-bg); color: color-mix(in srgb, var(--success) 50%, var(--text)); }
+.wbce_watchdog-tool .cp-badge--draft,
+.wbce_watchdog-tool .cp-badge--warn  { background: var(--warning-bg); color: color-mix(in srgb, var(--warning) 45%, var(--text)); }
+.wbce_watchdog-tool .cp-badge--stop  { background: var(--danger-bg); color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+.wbce_watchdog-tool .cp-badge--info  { background: var(--info-bg); color: color-mix(in srgb, var(--info) 75%, var(--text)); }
+.wbce_watchdog-tool .cp-pane-inlay a:not(.button):not(.tab) { color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
+.wbce_watchdog-tool .cp-setting-hint { color: var(--text-dim); }
+.wbce_watchdog-tool .cp-card-head,
+.wbce_watchdog-tool .cp-table thead th { color: color-mix(in srgb, var(--text-dim) 70%, var(--text)); }
+.wbce_watchdog-tool .button.ico-save { background: color-mix(in srgb, var(--success) 65%, #000); color: #fff; }
+.wbce_watchdog-tool .button.ico-save:hover { background: color-mix(in srgb, var(--success) 55%, #000); }
+.wbce_watchdog-tool .button .fa { color: currentColor; }
+/* Nicht gewählte Reiter: Kern-Weiß 82 % hat auf dem Verlauf nur 3,4–4,2:1; volles Weiß 4,2–5,3:1. */
+.wbce_watchdog-tool nav.cp-tabs a.tab:not(.sel):not(.button-tab) { color: #fff; }
+/* Feldränder brauchen 3:1; --border allein hat 1,31:1. */
+.wbce_watchdog-tool .cp-card input[type="text"],
+.wbce_watchdog-tool .cp-card input[type="email"],
+.wbce_watchdog-tool .cp-card input[type="number"],
+.wbce_watchdog-tool .cp-card input[type="password"],
+.wbce_watchdog-tool .cp-card input[type="url"],
+.wbce_watchdog-tool .cp-card select { border-color: color-mix(in srgb, var(--text-muted) 80%, var(--surface)); }
+/* cp-table setzt die erste Spalte schmal, mono und rechtsbündig (für Nummern) und die letzte
+   rechtsbündig ohne Umbruch; hier stehen dort Text und Knöpfe. */
+.wbce_watchdog-tool table.cp-table tbody tr td:first-child { font-family: inherit; font-size: inherit; text-align: left; width: auto; }
+.wbce_watchdog-tool table.cp-table tbody tr td:last-child { white-space: normal; text-align: left; }
+/* Argos und MAK verstecken .adminModuleWrapper h2:first-of-type – das trifft jeden Kartentitel. */
+.wbce_watchdog-tool .cp-card-head h2.wd-card-title { display: block; }
+
+/* Sichtbarer Fokus für alles Bedienbare. */
+.wbce_watchdog-tool button:focus-visible,
+.wbce_watchdog-tool a:focus-visible,
+.wbce_watchdog-tool summary:focus-visible,
+.wbce_watchdog-tool input:focus-visible,
+.wbce_watchdog-tool select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 680px) {
+    .wbce_watchdog-tool .wd-acc-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wbce_watchdog-tool .wd-acc-chevron { transition: none; }
+    .wbce_watchdog-tool .cp-spinner { animation-duration: 1.6s; }
+}
+
+/* ---------------------------------------------------------------------
+ * 0.7.0: tab "Satelliten" – history strip (one bar per hour/day/week).
+ * Bar colours are graphics (WCAG 1.4.11, >= 3:1 against the card); the
+ * state is always also given as text (badge, percentage, tooltip).
+ * ------------------------------------------------------------------- */
+.wbce_watchdog-tool {
+    --wd-k-ok:   color-mix(in srgb, var(--success) 85%, var(--surface));
+    --wd-k-w:    var(--warning);
+    --wd-k-f:    var(--danger);
+    --wd-k-none: color-mix(in srgb, var(--text-dim) 22%, var(--surface));
+}
+.wbce_watchdog-tool .wd-k-ok   { background: var(--wd-k-ok); }
+.wbce_watchdog-tool .wd-k-w    { background: var(--wd-k-w); }
+.wbce_watchdog-tool .wd-k-f    { background: var(--wd-k-f); }
+/* Critical/wake-up: same red as "unreachable" but striped - distinguishable without colour. */
+.wbce_watchdog-tool .wd-k-c    { background: repeating-linear-gradient(135deg, var(--wd-k-f) 0 3px, color-mix(in srgb, var(--wd-k-f) 45%, var(--surface)) 3px 6px); }
+.wbce_watchdog-tool .wd-k-none { background: var(--wd-k-none); }
+
+.wbce_watchdog-tool .wd-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin: 0 0 .8rem; }
+.wbce_watchdog-tool .wd-toolbar form { margin: 0; }
+.wbce_watchdog-tool .wd-range { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.wbce_watchdog-tool .wd-range .wd-dim { margin-right: .3rem; }
+.wbce_watchdog-tool .wd-range a { padding: .3rem .7rem; border-radius: var(--r); text-decoration: none; }
+.wbce_watchdog-tool .wd-range a:hover { background: var(--surface3); }
+.wbce_watchdog-tool .wd-range a[aria-current] { color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+
+.wbce_watchdog-tool .wd-sat-summary { margin: 0 0 1rem; }
+.wbce_watchdog-tool .wd-mix { display: flex; height: .65rem; border-radius: 999px; overflow: hidden; background: var(--wd-k-none); }
+.wbce_watchdog-tool .wd-mix i { display: block; flex-basis: 0; }
+.wbce_watchdog-tool .wd-mix i + i { border-left: 2px solid var(--surface); }
+.wbce_watchdog-tool .wd-mix-err { background: var(--wd-k-f); }
+.wbce_watchdog-tool .wd-mix-urg { background: repeating-linear-gradient(135deg, var(--wd-k-f) 0 3px, color-mix(in srgb, var(--wd-k-f) 45%, var(--surface)) 3px 6px); }
+.wbce_watchdog-tool .wd-mix-upd { background: var(--wd-k-w); }
+.wbce_watchdog-tool .wd-mix-ok  { background: var(--wd-k-ok); }
+.wbce_watchdog-tool .wd-mix-new,
+.wbce_watchdog-tool .wd-mix-off { background: color-mix(in srgb, var(--text-dim) 45%, var(--surface)); }
+
+.wbce_watchdog-tool .wd-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .82rem; }
+.wbce_watchdog-tool .wd-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.wbce_watchdog-tool .wd-sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
+
+.wbce_watchdog-tool .wd-hist { overflow: hidden; }
+.wbce_watchdog-tool .wd-hist-list { margin: 0; padding: 0; list-style: none; }
+.wbce_watchdog-tool .wd-hist-row {
+    display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 6rem; gap: .6rem 1.2rem;
+    align-items: center; padding: .75rem 1rem; border-bottom: 1px solid var(--border);
+}
+.wbce_watchdog-tool .wd-hist-list .wd-hist-row:last-child { border-bottom: 0; }
+.wbce_watchdog-tool .wd-hist-head {
+    padding-block: .45rem; background: var(--surface3); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+    color: color-mix(in srgb, var(--text-dim) 70%, var(--text));
+}
+.wbce_watchdog-tool .wd-hist-head span:last-child,
+.wbce_watchdog-tool .wd-hist-pct { text-align: right; }
+.wbce_watchdog-tool .wd-hist-name { display: flex; flex-direction: column; gap: .15rem; align-items: flex-start; }
+.wbce_watchdog-tool .wd-hist-name a { font-weight: 700; }
+.wbce_watchdog-tool .wd-hist-name .wd-mono { overflow-wrap: anywhere; }
+.wbce_watchdog-tool .wd-hist-why { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-top: .35rem; font-size: .82rem; color: var(--text-dim); }
+.wbce_watchdog-tool .wd-hist-pct b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.wbce_watchdog-tool .wd-hist-pct .wd-dim { font-size: .75rem; }
+.wbce_watchdog-tool .wd-hist-row.is-off .wd-hist-name a,
+.wbce_watchdog-tool .wd-hist-row.is-off .wd-hist-pct b { color: var(--text-dim); }
+.wbce_watchdog-tool .wd-hist-note { margin: .6rem 0 0; font-size: .8rem; }
+
+.wbce_watchdog-tool .wd-strip { position: relative; display: flex; gap: 2px; height: 1.9rem; border-radius: 2px; }
+.wbce_watchdog-tool .wd-bk { flex: 1 1 0; display: flex; flex-direction: column; min-width: 1px; border-radius: 2px; overflow: hidden; background: var(--wd-k-none); }
+.wbce_watchdog-tool .wd-bk i { display: block; flex-basis: 0; }
+.wbce_watchdog-tool .wd-bk.is-active { outline: 2px solid var(--text); outline-offset: 1px; }
+.wbce_watchdog-tool .wd-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.wbce_watchdog-tool .wd-axis { display: flex; justify-content: space-between; gap: 1rem; margin-top: .3rem; font-size: .75rem; color: var(--text-dim); }
+.wbce_watchdog-tool .wd-tip {
+    position: absolute; bottom: calc(100% + .55rem); z-index: 5; width: max-content; max-width: 17rem;
+    padding: .45rem .6rem; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: var(--r); box-shadow: 0 4px 14px rgba(0, 0, 0, .15); font-size: .8rem; line-height: 1.4; pointer-events: none;
+}
+
+.wbce_watchdog-tool .wd-back { margin: 0 0 .8rem; }
+.wbce_watchdog-tool .wd-sat-dhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.wbce_watchdog-tool .wd-sat-reason { margin: 0 0 .5rem; font-weight: 600; }
+.wbce_watchdog-tool .wd-code-err { color: color-mix(in srgb, var(--danger) 75%, var(--text)); background: var(--danger-bg); }
+.wbce_watchdog-tool .wd-meta { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: .35rem 1rem; margin: .6rem 0 0; font-size: .88rem; }
+.wbce_watchdog-tool .wd-meta dt { color: var(--text-dim); font-weight: 600; }
+.wbce_watchdog-tool .wd-meta dd { margin: 0; overflow-wrap: anywhere; }
+.wbce_watchdog-tool .cp-buttons-row form { margin: 0; }
+.wbce_watchdog-tool .wd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 1rem; align-items: start; }
+.wbce_watchdog-tool .wd-rt { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 5rem; }
+.wbce_watchdog-tool .wd-rt span { flex: 1 1 0; min-width: 1px; border-radius: 2px 2px 0 0; }
+.wbce_watchdog-tool .wd-rt-ok { background: color-mix(in srgb, var(--accent) 75%, var(--surface)); }
+
+@container wdtool (max-width: 640px) {
+    .wbce_watchdog-tool .wd-hist-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .wbce_watchdog-tool .wd-hist-strip { grid-column: 1 / -1; grid-row: 2; }
+    .wbce_watchdog-tool .wd-hist-head span:nth-child(2) { display: none; }
+    .wbce_watchdog-tool .wd-meta { grid-template-columns: minmax(0, 1fr); }
+    .wbce_watchdog-tool .wd-meta dd { margin-bottom: .4rem; }
+}
+.wbce_watchdog-tool td.wd-cause { font-size: .78rem; overflow-wrap: anywhere; }
+.wbce_watchdog-tool .wd-strip.is-dense { gap: 1px; }

@@ -1,0 +1,236 @@
+/* WBCE Watchdog – Ersatz für WBCE 1.5 und 1.6.
+   Lokale Kopie von addon_updater/css/fallback16.css (Addon Updater 0.4.10), Wrapper auf
+   .wbce_watchdog-tool umgestellt. 1.5/1.6 kennen weder die Farb-Tokens (cp_theme.css) noch die
+   cp-*-Klassen (cp_chrome.css) von 1.7. Diese Datei wird nur unter WBCE < 1.7 geladen und liefert
+   beides mit den Werten des Kern-Standards, beschränkt auf den Wrapper des Moduls.
+   Ergänzungen gegenüber dem Original stehen gesammelt im Block „Ergänzungen Watchdog“ am Ende. */
+
+.wbce_watchdog-tool {
+    --accent: #447fbc;
+    --surface: #ffffff;
+    --surface2: #fefefe;
+    --surface3: #eceff4;
+    --text: #1e2530;
+    --text-dim: #555f6d;
+    --text-muted: #636e7c;
+    --border: #dde1e8;
+    --success: #336f3c;
+    --success-bg: #d6f0db;
+    --warning: #9a6008;
+    --warning-bg: #fef3cd;
+    --danger: #b02a37;
+    --danger-bg: #f8d7da;
+    --info: #0c5fa5;
+    --info-bg: #cfe2ff;
+    --r: 4px;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Liberation Mono", monospace;
+}
+
+/* Struktur – gleiche Werte wie cp_chrome.css (Stand WBCE 1.7.0) */
+.wbce_watchdog-tool { position: relative; margin: 14px 0; color: var(--text); background: var(--surface); border-radius: var(--r); }
+.wbce_watchdog-tool .cp-pane-inlay { padding: 1rem 1.1rem 1.6rem; }
+.wbce_watchdog-tool .cp-toolbar {
+    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; min-height: 2.4rem;
+    padding: .4rem 0 .6rem; margin-bottom: .6rem; border-bottom: 1px solid var(--border);
+}
+.wbce_watchdog-tool .cp-toolbar .pull-right { margin-left: auto; }
+.wbce_watchdog-tool .cp-toolbar .pull-right ~ .pull-right { margin-left: 0; }
+.wbce_watchdog-tool .cp-card { border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 1rem; background: var(--surface); }
+.wbce_watchdog-tool .cp-card-head {
+    display: flex; align-items: center; gap: .6rem; padding: .55rem 1rem;
+    font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    background: var(--surface3); border-bottom: 1px solid var(--border); border-radius: var(--r) var(--r) 0 0;
+}
+.wbce_watchdog-tool .cp-card-body { padding: .1rem 0; }
+.wbce_watchdog-tool .cp-card-foot {
+    display: flex; align-items: center; gap: .45rem; padding: .4rem 1rem;
+    background: var(--surface3); border-top: 1px solid var(--border); border-radius: 0 0 var(--r) var(--r);
+}
+.wbce_watchdog-tool .cp-card-foot .pos-right { margin-left: auto; }
+.wbce_watchdog-tool .cp-setting-row {
+    display: grid; grid-template-columns: 33% 1fr; gap: .4rem 1rem; align-items: start;
+    padding: .6rem 1rem; border-bottom: 1px solid var(--border);
+}
+.wbce_watchdog-tool .cp-setting-row:last-child { border-bottom: 0; }
+.wbce_watchdog-tool .cp-setting-name { text-align: right; padding-top: .3rem; font-weight: 600; }
+.wbce_watchdog-tool .cp-setting-value { min-width: 0; }
+.wbce_watchdog-tool .cp-setting-hint { font-size: .85em; margin-top: .3rem; }
+.wbce_watchdog-tool table.cp-table { width: 100%; border-collapse: collapse; font-size: .82rem; border: 1px solid var(--border); }
+.wbce_watchdog-tool table.cp-table th,
+.wbce_watchdog-tool table.cp-table td { padding: .42rem .65rem; vertical-align: top; border-bottom: 1px solid var(--border); text-align: left; }
+.wbce_watchdog-tool .cp-table thead th {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .01em;
+    border-bottom-width: 2px; background: var(--surface3);
+}
+.wbce_watchdog-tool .cp-badge { font-size: .78rem; letter-spacing: .01em; }
+.wbce_watchdog-tool button.btn-inline {
+    display: inline-block; padding: .22em .55em; font-size: .75em; font-weight: 600; line-height: 1.5;
+    border: 0; border-radius: 3px; cursor: pointer; color: #fff;
+}
+/* Knöpfe: das 1.6-Theme färbt .button dunkel mit eigener Schrift – hier wie im 1.7-Kern */
+.wbce_watchdog-tool button.button {
+    display: inline-flex; align-items: center; gap: .35em; padding: .35em .8em; min-width: 0;
+    font: inherit; font-weight: 600; line-height: 1.4; cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--r); text-transform: none;
+}
+.wbce_watchdog-tool button.button.toggler { background: var(--surface3); }
+.wbce_watchdog-tool button.button.ico-save { color: #fff; border-color: transparent; }
+.wbce_watchdog-tool button.button .fa { color: currentColor; }
+
+.wbce_watchdog-tool .cp-code { font-family: var(--font-mono); background: var(--surface3); padding: .5rem; border-radius: var(--r); }
+
+/* Spinner wie cp_chrome.css (eigener Keyframe-Name, um nichts im 1.6-Theme zu treffen) */
+@keyframes wd-spin { to { transform: rotate(360deg); } }
+.wbce_watchdog-tool .cp-spinner {
+    display: inline-block; width: .85em; height: .85em; flex-shrink: 0;
+    border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+    animation: wd-spin .6s linear infinite; opacity: .65;
+}
+
+/* Meldungen – Aufbau wie cp_alerts.css, Farben über die Tokens */
+.wbce_watchdog-tool .alertbox_success,
+.wbce_watchdog-tool .alertbox_error,
+.wbce_watchdog-tool .alertbox_info {
+    position: relative; padding: 14px 20px 14px 52px; margin-bottom: 12px; line-height: 1.5; text-align: left;
+    border-radius: var(--r); border-left: 4px solid transparent;
+}
+.wbce_watchdog-tool .alertbox_success { background: var(--success-bg); border-left-color: var(--success); color: color-mix(in srgb, var(--success) 50%, var(--text)); }
+.wbce_watchdog-tool .alertbox_error   { background: var(--danger-bg);  border-left-color: var(--danger);  color: color-mix(in srgb, var(--danger) 75%, var(--text)); }
+.wbce_watchdog-tool .alertbox_info    { background: var(--info-bg);    border-left-color: var(--info);    color: color-mix(in srgb, var(--info) 75%, var(--text)); }
+.wbce_watchdog-tool .signal-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
+
+@media (max-width: 960px) {
+    .wbce_watchdog-tool .md-hide { display: none; }
+}
+@media (max-width: 680px) {
+    .wbce_watchdog-tool .sm-hide { display: none; }
+    .wbce_watchdog-tool .cp-setting-row { grid-template-columns: 1fr; }
+    .wbce_watchdog-tool .cp-setting-name { text-align: left; padding-top: 0; }
+}
+
+/* ══ Ergänzungen Watchdog ═══════════════════════════════════════════
+   Im Original des Addon Updater nicht enthalten. Werte aus cp_chrome.css,
+   cp_theme.css und cp_alerts.css (wbEasy 1.7.0 @6839b322). Kandidaten für
+   die Rückübernahme in den Addon Updater. */
+
+.wbce_watchdog-tool {
+    --accent-h: #3168a0;
+    --accent-s: rgba(68, 127, 188, .18);
+    --switch-width: 2.8rem;
+    --switch-height: 1.4rem;
+    --switch-padding: .19rem;
+    --switch-border-radius: 2rem;
+    --switch-knob-size: 1.005rem;
+    --switch-knob-pos-off: .25rem;
+    --switch-knob-pos-on: 1.6rem;
+    --switch-transition: all .25s ease-in-out;
+    --switch-bg-off: #8a9ab3;
+    --switch-bg-on: #a9d249;
+    --switch-knob-bg: #f7f7f7;
+    font-family: var(--font-ui);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .07), 0 4px 14px rgba(0, 0, 0, .04);
+}
+
+/* Reiterleiste */
+.wbce_watchdog-tool nav.cp-tabs { background: linear-gradient(180deg, #677D96 0%, #556C87 100%); }
+.wbce_watchdog-tool nav.cp-tabs ul {
+    display: flex; align-items: flex-end; gap: 6px; list-style: none;
+    padding: 0 .5rem 0 .8rem; margin: 0; min-height: 2.25rem;
+}
+.wbce_watchdog-tool nav.cp-tabs li { margin: 0; padding: 0; list-style: none; background: none; }
+.wbce_watchdog-tool nav.cp-tabs li.area-title {
+    padding: 0 .6rem 0 0; display: flex; align-items: center; align-self: center; font-size: 1.25em; font-weight: 600;
+}
+.wbce_watchdog-tool nav.cp-tabs li.area-title span { color: #fff; font-weight: 700; white-space: nowrap; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.wbce_watchdog-tool nav.cp-tabs.tabs-right li.area-title { margin-right: auto; }
+.wbce_watchdog-tool nav.cp-tabs a {
+    display: flex; align-items: center; gap: .4em; padding: .5em 1.2em; font-size: 1em; font-weight: 500;
+    border-radius: var(--r) var(--r) 0 0; border: 1px solid transparent; border-bottom: none;
+    text-decoration: none; white-space: nowrap; color: rgba(255, 255, 255, .82); background: none;
+}
+.wbce_watchdog-tool nav.cp-tabs a:hover { color: #fff; background: rgba(255, 255, 255, .2); }
+.wbce_watchdog-tool nav.cp-tabs a.sel { color: var(--text); background: var(--surface2); border-color: var(--border); font-weight: 600; }
+.wbce_watchdog-tool nav.cp-tabs a.tab.button-tab {
+    align-self: center; margin: 0 .5rem .25rem .15rem; padding: .3em .8em; gap: .45em; font-size: .9em; font-weight: 600;
+    color: #fff; background: #48607d; border: 1px solid #cbcfd85c; border-radius: var(--r);
+}
+.wbce_watchdog-tool nav.cp-tabs a.tab.button-tab:hover { background: rgba(0, 0, 0, .42); }
+
+/* Karten, Formularzeilen und Felder */
+.wbce_watchdog-tool .cp-card { box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
+.wbce_watchdog-tool .cp-setting-row { background: var(--surface); }
+.wbce_watchdog-tool .cp-setting-row:nth-child(even) { background: var(--surface2); }
+.wbce_watchdog-tool .cp-card input[type="text"],
+.wbce_watchdog-tool .cp-card input[type="email"],
+.wbce_watchdog-tool .cp-card input[type="number"],
+.wbce_watchdog-tool .cp-card input[type="password"],
+.wbce_watchdog-tool .cp-card input[type="url"],
+.wbce_watchdog-tool .cp-card select {
+    padding: .32rem .6rem; font-size: .78rem; font-family: inherit; line-height: 1.4; height: auto;
+    border-radius: var(--r); border-width: 1px; border-style: solid; width: 100%; max-width: 300px; box-sizing: border-box;
+    background: var(--surface); color: var(--text); margin: 0; box-shadow: none;
+}
+.wbce_watchdog-tool .cp-card select { padding: 2px 15px 2px 3px; }
+.wbce_watchdog-tool .cp-card input:focus,
+.wbce_watchdog-tool .cp-card select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s); }
+
+/* Knopfleiste */
+.wbce_watchdog-tool :where(.cp-buttons-row) {
+    display: flex; align-items: center; gap: .45rem; padding: .05rem 1rem;
+    border-top: 1px solid var(--border); border-radius: 0 0 var(--r) var(--r); background: #f9f9f9;
+}
+.wbce_watchdog-tool .cp-buttons-row .pos-right { margin-left: auto; }
+.wbce_watchdog-tool .cp-card-foot { background: #f9f9f9; }
+.wbce_watchdog-tool button.button.toggler,
+.wbce_watchdog-tool a.button.toggler { color: var(--text-dim); border: 1px solid var(--border); }
+.wbce_watchdog-tool button.button.toggler:hover { background: var(--surface2); color: var(--text); }
+.wbce_watchdog-tool a.button {
+    display: inline-flex; align-items: center; gap: .35em; padding: .35em .8em; font-weight: 600; line-height: 1.4;
+    border-radius: var(--r); text-decoration: none; background: var(--surface3);
+}
+
+/* Schalter (input[switch="bool"] + label) */
+.wbce_watchdog-tool input[switch] {
+    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0;
+    overflow: hidden; clip: rect(0 0 0 0); pointer-events: none;
+}
+.wbce_watchdog-tool input[switch]:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wbce_watchdog-tool input[switch] + label {
+    position: relative; display: inline-block; box-sizing: content-box; margin: 0 0 0 3px; padding: var(--switch-padding);
+    width: var(--switch-width); height: var(--switch-height); border-radius: var(--switch-border-radius);
+    background-color: var(--switch-bg-off); cursor: pointer; transition: var(--switch-transition); user-select: none;
+}
+.wbce_watchdog-tool input[switch] + label:after {
+    content: ""; position: absolute; top: calc(var(--switch-padding) + .2rem); left: var(--switch-knob-pos-off);
+    width: var(--switch-knob-size); height: var(--switch-knob-size); border-radius: var(--switch-border-radius);
+    background-color: var(--switch-knob-bg); transition: var(--switch-transition);
+}
+.wbce_watchdog-tool input[switch]:checked + label { background-color: var(--switch-bg-on); }
+.wbce_watchdog-tool input[switch]:checked + label:after { left: var(--switch-knob-pos-on); }
+
+/* Badges (Farben mit Kontrastkorrektur in backend.css). :where() hält die Spezifität niedrig,
+   weil diese Datei nach backend.css geladen wird und deren Regeln nicht überstimmen darf. */
+.wbce_watchdog-tool :where(.cp-badge) {
+    display: inline-block; padding: .1em .5em; border-radius: 999px; font-weight: 600;
+    line-height: 1.5; white-space: nowrap; background: var(--surface3);
+}
+
+/* Warnmeldung fehlte im Original */
+.wbce_watchdog-tool .alertbox_warning {
+    position: relative; padding: 14px 20px 14px 52px; margin-bottom: 12px; line-height: 1.5; text-align: left;
+    border-radius: var(--r); border-left: 4px solid var(--warning); background: var(--warning-bg);
+    color: color-mix(in srgb, var(--warning) 45%, var(--text));
+}
+
+/* Text nur für Screenreader */
+.wbce_watchdog-tool .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wbce_watchdog-tool input[switch] + label,
+    .wbce_watchdog-tool input[switch] + label:after { transition: none; }
+}

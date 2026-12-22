@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<!--
+  WBCE Watchdog – setup guide (docs/watchdog-guide.html)
+
+  Static, self-contained HTML page - no PHP, no WBCE bootstrap needed.
+  Served directly by the web server and linked from the help button in
+  tool.php (wd_guide_url()).
+
+  @module    wbce_watchdog
+  @version   0.7.0
+  @author    Jürgen Auerbach
+  @license   GNU General Public License
+  @platform  WBCE 1.5+
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WBCE Watchdog – Anleitung</title>
+<style>
+  /* ============================================================
+     Sesterze-style - same tokens/components as the module's own
+     backend.css. Deliberately light-only: the real WBCE backend
+     has no dark mode.
+     ============================================================ */
+  :root{ color-scheme: light; }
+  .sz-wrap {
+    --sz-bg:        #f8f9fd;
+    --sz-surface:   #ffffff;
+    --sz-low:       #f2f3f7;
+    --sz-high:      #e7e8ec;
+    --sz-highest:   #e1e2e6;
+    --sz-primary:   #000000;
+    --sz-on-primary:#ffffff;
+    --sz-text:      #191c1f;
+    --sz-muted:     #474747;
+    --sz-outline:   #c6c6c6;
+    --sz-success:   #1a6b3c;
+    --sz-warn:      #7a4f00;
+    --sz-error:     #ba1a1a;
+    --sz-radius-sm: 6px;
+    --sz-radius:    10px;
+    --sz-radius-lg: 14px;
+
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    color: var(--sz-text);
+    background: var(--sz-bg);
+  }
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--sz-bg); }
+  .sz-wrap{ padding-block:0 40px; }
+  .inner{ max-width:1180px; margin:0 auto; padding-inline:20px; }
+  h1,h2,h3{ text-wrap:balance; margin:0; }
+  a{ color:var(--sz-success); }
+  code{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.9em;
+    background:rgba(0,0,0,.06); border-radius:4px; padding:1px 6px;
+  }
+
+  svg.ic{ width:1em; height:1em; stroke:currentColor; fill:none; stroke-width:2;
+    stroke-linecap:round; stroke-linejoin:round; vertical-align:-.15em; flex-shrink:0; }
+
+  /* ---- top bar (like the admin dark header) ---- */
+  .topbar{ background:#20242b; color:#fff; padding-block:20px; }
+  .topbar .inner{ display:flex; align-items:center; gap:12px; }
+  .topbar .icon{ width:34px; height:34px; display:flex; align-items:center; justify-content:center; }
+  .topbar .icon svg{ width:22px; height:22px; }
+  .topbar h1{ font-size:19px; font-weight:700; }
+  .topbar .ver{ font-size:12px; opacity:.65; margin-top:1px; }
+
+  /* ---- intro ---- */
+  .intro-block{ padding-block:26px 6px; }
+  .intro-block p{ max-width:680px; color:var(--sz-muted); font-size:15px; line-height:1.6; margin:0; }
+
+  /* ---- stack / layout ---- */
+  .sz-stack{ display:flex; flex-direction:column; gap:14px; }
+  .layout{ display:grid; grid-template-columns:220px minmax(0,1fr); gap:28px; align-items:start; padding-top:20px; }
+  @media (max-width:860px){ .layout{ grid-template-columns:1fr; } }
+
+  /* ---- toc, styled like .wd-tabs / .wd-tab-btn ---- */
+  .toc-card{ background:var(--sz-low); border-radius:var(--sz-radius-lg); padding:6px; position:sticky; top:16px; }
+  .toc-card summary{ cursor:pointer; list-style:none; font-weight:700; font-size:13px; padding:10px 12px; color:var(--sz-muted); }
+  .toc-card summary::-webkit-details-marker{ display:none; }
+  nav.toc{ display:flex; flex-direction:column; gap:2px; padding:2px; }
+  nav.toc a{
+    display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--sz-muted);
+    font-size:13.5px; font-weight:600; padding:9px 12px; border-radius:var(--sz-radius);
+  }
+  nav.toc a svg{ width:15px; height:15px; }
+  nav.toc a:hover{ background:var(--sz-surface); color:var(--sz-text); }
+  @media (min-width:861px){ .toc-card summary{ display:none; } }
+
+  main{ display:flex; flex-direction:column; gap:20px; min-width:0; }
+  section{ scroll-margin-top:16px; }
+
+  /* ---- card-inner ---- */
+  .sz-card-inner{ background:var(--sz-low); border-radius:var(--sz-radius-lg); padding:20px; }
+  .sz-section-title{
+    font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px; margin-bottom:14px;
+  }
+  .sz-section-title svg{ width:17px; height:17px; color:var(--sz-muted); }
+  .eyebrow{ display:block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--sz-muted); margin:0 0 4px; }
+  section > p.lead{ color:var(--sz-muted); font-size:13.5px; margin:0 0 12px; max-width:640px; }
+
+  /* ---- status banner (verified pattern from the module) ---- */
+  .sz-status{
+    display:flex; align-items:flex-start; gap:12px; background:var(--sz-low);
+    border-radius:var(--sz-radius-lg); padding:16px 18px;
+  }
+  .sz-status .sz-status-title{ font-weight:700; font-size:15px; }
+  .sz-status .sz-status-sub{ font-size:12.5px; color:var(--sz-muted); margin-top:3px; }
+
+  /* ---- list rows (txn-row pattern) ---- */
+  .sz-list{ display:flex; flex-direction:column; gap:2px; }
+  .sz-row{
+    display:flex; align-items:flex-start; gap:12px; padding:13px 14px; background:var(--sz-surface);
+    border-radius:var(--sz-radius-sm);
+  }
+  .sz-row:first-child{ border-radius:var(--sz-radius) var(--sz-radius) var(--sz-radius-sm) var(--sz-radius-sm); }
+  .sz-row:last-child{ border-radius:var(--sz-radius-sm) var(--sz-radius-sm) var(--sz-radius) var(--sz-radius); }
+  .sz-row:only-child{ border-radius:var(--sz-radius); }
+  .sz-row .num{
+    flex-shrink:0; width:24px; height:24px; border-radius:50%; background:var(--sz-low); color:var(--sz-muted);
+    font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  }
+  .sz-row .txt{ font-size:13.7px; line-height:1.5; }
+
+  /* ---- step rows (numbered, bigger) ---- */
+  .sz-step{ background:var(--sz-surface); border-radius:var(--sz-radius); padding:16px 18px; display:flex; gap:14px; }
+  .sz-step .num{
+    flex-shrink:0; width:30px; height:30px; border-radius:50%; background:var(--sz-primary); color:#fff;
+    font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center;
+  }
+  .sz-step h3{ font-size:14.5px; font-weight:700; margin:0 0 5px; }
+  .sz-step p{ margin:0; color:var(--sz-muted); font-size:13.5px; line-height:1.55; }
+
+  /* ---- toggle row, verbatim from the module (sz-toggle-row) ---- */
+  .sz-toggle-row{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    background:var(--sz-surface); border-radius:var(--sz-radius); padding:12px 16px;
+  }
+  .sz-toggle-row .t b{ display:block; font-weight:600; font-size:13.5px; }
+  .sz-toggle-row .t span{ display:block; font-size:11.5px; color:var(--sz-muted); margin-top:2px; }
+  .sz-switch{ position:relative; width:40px; height:22px; flex-shrink:0; }
+  .sz-switch-track{ position:absolute; inset:0; background:var(--sz-primary); border-radius:999px; }
+  .sz-switch-handle{ position:absolute; right:2px; top:2px; width:18px; height:18px; background:#fff; border-radius:50%; }
+
+  /* ---- notify-box pattern (label-cap + hint + value row) ---- */
+  .sz-notify-box{ border-top:1px solid var(--sz-outline); padding-top:14px; margin-top:12px; }
+  .sz-notify-box:first-child{ border-top:none; padding-top:0; margin-top:0; }
+  .sz-notify-url-row{
+    background:rgba(255,255,255,.7); border-radius:var(--sz-radius-sm); padding:9px 12px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  }
+  .sz-notify-url-row code{ font-size:12.5px; background:transparent; padding:0; color:var(--sz-primary); }
+
+  /* ---- fields grid ---- */
+  .field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  @media (max-width:560px){ .field-grid{ grid-template-columns:1fr; } }
+  .field{ background:var(--sz-surface); border-radius:var(--sz-radius-sm); padding:10px 12px; }
+  .field .k{ font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sz-muted); }
+  .field .v{ font-size:13.5px; margin-top:2px; }
+
+  /* ---- callouts ---- */
+  .sz-alert{ display:flex; gap:10px; border-radius:var(--sz-radius); padding:12px 15px; font-size:13.3px; margin-top:14px; }
+  .sz-alert svg{ width:17px; height:17px; flex-shrink:0; margin-top:1px; }
+  .sz-alert.is-ok{ background:#d3eedc; color:#1a6b3c; }
+  .sz-alert.is-warn{ background:#feecc8; color:var(--sz-warn); }
+  .sz-alert b{ display:block; margin-bottom:2px; }
+  .sz-alert p{ margin:0; }
+
+  /* ---- checks grid ---- */
+  .checks{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px){ .checks{ grid-template-columns:1fr; } }
+  .check{ background:var(--sz-surface); border-radius:var(--sz-radius); padding:14px 16px; }
+  .check .h{ display:flex; align-items:center; gap:9px; margin-bottom:4px; }
+  .check .h svg{ width:16px; height:16px; color:var(--sz-muted); }
+  .check .h b{ font-size:13.8px; }
+  .check p{ margin:0; font-size:12.8px; color:var(--sz-muted); }
+
+  /* ---- badge ---- */
+  .sz-badge{
+    display:inline-flex; align-items:center; font-size:10px; font-weight:700; letter-spacing:.04em;
+    text-transform:uppercase; padding:3px 8px; border-radius:999px; background:#d3eedc; color:#1a6b3c;
+  }
+
+  /* ---- mode cards ---- */
+  .modes{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:760px){ .modes{ grid-template-columns:1fr; } }
+  .mode{ background:var(--sz-surface); border-radius:var(--sz-radius); padding:16px 18px; }
+  .mode .h{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; margin-bottom:5px; }
+  .mode .h svg{ width:16px; height:16px; color:var(--sz-muted); }
+  .mode p{ margin:0 0 6px; font-size:12.8px; color:var(--sz-muted); }
+  .mode ul{ margin:0; padding-left:16px; font-size:12.3px; color:var(--sz-muted); }
+
+  /* ---- accordion, identical class shape to wd-accordion-* ---- */
+  .accordion-item{ background:var(--sz-surface); border-radius:var(--sz-radius); overflow:hidden; }
+  .accordion-item + .accordion-item{ margin-top:8px; }
+  .accordion-header{
+    display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 16px; cursor:pointer;
+  }
+  .accordion-title{ font-size:13.8px; font-weight:600; }
+  .accordion-icon{ flex-shrink:0; width:16px; height:16px; position:relative; color:var(--sz-muted); }
+  .accordion-icon::before,.accordion-icon::after{ content:''; position:absolute; top:50%; left:50%; background:currentColor; transition:transform .18s; }
+  .accordion-icon::before{ width:10px; height:2px; transform:translate(-50%,-50%); }
+  .accordion-icon::after{ width:2px; height:10px; transform:translate(-50%,-50%); }
+  .accordion-item.is-open .accordion-icon::after{ transform:translate(-50%,-50%) scaleY(0); }
+  .accordion-content{ max-height:0; overflow:hidden; transition:max-height .22s ease; }
+  .accordion-item.is-open .accordion-content{ max-height:400px; }
+  .accordion-content-inner{ padding:0 16px 16px; font-size:13.3px; color:var(--sz-muted); line-height:1.55; }
+
+  /* ---- save-btn ---- */
+  .sz-save-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 18px;
+    background:var(--sz-primary); color:var(--sz-on-primary); border:none; border-radius:var(--sz-radius);
+    font-family:inherit; font-weight:700; font-size:13.5px; text-decoration:none; cursor:pointer;
+  }
+  .sz-save-btn svg{ width:14px; height:14px; color:var(--sz-error); }
+
+  footer{ padding-block:30px 10px; }
+  footer .fwrap{ display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; color:var(--sz-muted); font-size:12.5px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-toggle" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.2" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1.5-1.5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><path d="M12 7v1"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 1.7-2.5 3.5"/><circle cx="12" cy="17" r=".4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9.5-9C.7 7.4 2.4 4 6 4c2 0 3.5 1.2 4 2.4C10.5 5.2 12 4 14 4c3.6 0 5.3 3.4 3.5 7-2.5 4.5-9.5 9-9.5 9z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17.3" r=".4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></symbol>
+</svg>
+
+<div class="sz-wrap">
+
+  <div class="topbar">
+    <div class="inner">
+      <div class="icon"><svg class="ic" viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>
+      <div>
+        <h1>WBCE Watchdog</h1>
+        <div class="ver">Einrichtungsanleitung · Version 0.7.0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="inner intro-block">
+    <p>Der Watchdog prüft deine WBCE-Installation im Hintergrund auf Updates, Sicherheitshinweise, Errorlog-Einträge und Änderungen an Benutzergruppen – und meldet sich nur, wenn wirklich etwas auffällig ist. Diese Anleitung führt dich von der Installation bis zur fertig eingerichteten Push-Benachrichtigung auf dein Handy.</p>
+  </div>
+
+  <div class="inner layout">
+
+    <details class="toc-card" open>
+      <summary>Inhalt</summary>
+      <nav class="toc">
+        <a href="#install"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg>Installation</a>
+        <a href="#start"><svg class="ic" viewBox="0 0 24 24"><use href="#i-toggle"/></svg>Erste Schritte</a>
+        <a href="#checks"><svg class="ic" viewBox="0 0 24 24"><use href="#i-list"/></svg>Prüfpfade</a>
+        <a href="#ntfy"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bell"/></svg>ntfy einrichten</a>
+        <a href="#email"><svg class="ic" viewBox="0 0 24 24"><use href="#i-mail"/></svg>E-Mail</a>
+        <a href="#federation"><svg class="ic" viewBox="0 0 24 24"><use href="#i-link"/></svg>Federation</a>
+        <a href="#satellites"><svg class="ic" viewBox="0 0 24 24"><use href="#i-server"/></svg>Satelliten-Übersicht</a>
+        <a href="#dashboard"><svg class="ic" viewBox="0 0 24 24"><use href="#i-gauge"/></svg>Dashboard lesen</a>
+        <a href="#faq"><svg class="ic" viewBox="0 0 24 24"><use href="#i-question"/></svg>Problembehandlung</a>
+        <a href="#support"><svg class="ic" viewBox="0 0 24 24"><use href="#i-heart"/></svg>Unterstützung</a>
+      </nav>
+    </details>
+
+    <main>
+
+      <section id="install">
+        <span class="eyebrow">Schritt 1</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Installation</div>
+          <p class="lead">Der Watchdog wird wie jedes andere WBCE-Modul über den regulären Modul-Upload installiert – kein Zugriff auf den Server nötig.</p>
+          <div class="sz-list">
+            <div class="sz-row"><span class="num">1</span><span class="txt">ZIP-Datei des Moduls bereithalten (<code>wbce_watchdog_0.7.0.zip</code>).</span></div>
+            <div class="sz-row"><span class="num">2</span><span class="txt">Im Backend zu <b>Erweiterungen → Module</b> wechseln.</span></div>
+            <div class="sz-row"><span class="num">3</span><span class="txt">„Modul hochladen" wählen und die ZIP-Datei auswählen.</span></div>
+            <div class="sz-row"><span class="num">4</span><span class="txt">Nach der Installation erscheint <b>WBCE Watchdog</b> unter <b>Admin-Tools</b> in der linken Navigation.</span></div>
+          </div>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><b>Updates funktionieren genauso.</b><p>Eine neuere ZIP-Version einfach über denselben Weg hochladen – WBCE erkennt automatisch, dass es sich um ein Update handelt, solange die Versionsnummer höher ist.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="start">
+        <span class="eyebrow">Schritt 2</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-toggle"/></svg>Erste Schritte</div>
+          <p class="lead">Öffne <b>Admin-Tools → WBCE Watchdog</b>. Im Tab <b>Einstellungen</b> unter „Allgemein" findest du die Grundeinstellungen.</p>
+          <div class="sz-toggle-row">
+            <div class="t"><b>Watchdog aktiv</b><span>Prüfungen werden durch Seitenaufrufe ausgelöst – kein Cron nötig.</span></div>
+            <div class="sz-switch"><div class="sz-switch-track"></div><div class="sz-switch-handle"></div></div>
+          </div>
+          <div class="field-grid">
+            <div class="field"><div class="k">Prüf-Intervall</div><div class="v">stündlich <span class="sz-badge">Standard</span></div></div>
+            <div class="field"><div class="k">Melde-Intervall</div><div class="v">täglich <span class="sz-badge">Standard</span></div></div>
+          </div>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><p>Mehr ist hier nicht nötig. Der Watchdog prüft ab jetzt automatisch im Hintergrund – ausgelöst durch ganz normale Seitenaufrufe, <b>vor allem im Frontend</b>: Jeder Besuch der Website zählt, nicht nur Backend-Logins. Das war bewusst so gewählt, weil Website-Besuche meist deutlich häufiger sind als Admin-Anmeldungen – der Watchdog läuft also zuverlässig weiter, auch wenn du selbst länger nicht im Backend warst. Kein Cron-Job, kein zusätzlicher Dienst.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="checks">
+        <span class="eyebrow">Schritt 3</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-list"/></svg>Prüfpfade</div>
+          <p class="lead">Vier Prüfungen laufen standardmäßig, jede einzeln im Tab „Einstellungen" unter „Prüfpfade" ab-/anschaltbar.</p>
+          <div class="checks">
+            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg><b>Core-Update-Check</b></div><p>Vergleicht die installierte Version mit dem aktuellen WBCE-Release auf GitHub.</p></div>
+            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg><b>RSS-Feeds</b></div><p>Neue Beiträge in eingetragenen Feeds – standardmäßig die Sicherheitshinweise im WBCE-Forum.</p></div>
+            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-warn"/></svg><b>Errorlog</b></div><p>Liest das Log des Core-Moduls „errorlogger", filtert nach Schweregrad und schwärzt automatisch sensible Inhalte.</p></div>
+            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg><b>Benutzergruppen</b></div><p>Erkennt Mitgliederänderungen. Kritische Gruppen (Standard: Administratoren) melden sofort.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ntfy">
+        <span class="eyebrow">Schritt 4</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg>Push-Benachrichtigung mit ntfy einrichten</div>
+          <p class="lead"><a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy.sh</a> ist ein kostenloser, quelloffener Push-Dienst. Kein Konto, keine Registrierung nötig – du brauchst nur ein „Topic" (einen selbst gewählten Kanalnamen) und die passende App auf deinem Handy.</p>
+
+          <div class="sz-stack">
+            <div class="sz-step">
+              <div class="num">1</div>
+              <div>
+                <h3>Ein eigenes Topic wählen</h3>
+                <p>Ein Topic ist im Grunde ein Kanalname – wer ihn kennt, kann Nachrichten empfangen (und ohne eigenes Konto auch senden). Wähle deshalb einen langen, zufälligen Namen statt etwas Erratbarem wie <code>test</code>.</p>
+                <div class="sz-alert is-warn">
+                  <svg viewBox="0 0 24 24"><use href="#i-warn"/></svg>
+                  <div><b>Wie ein unveröffentlichtes Passwort behandeln.</b><p>Beispiel für einen brauchbaren Namen: <code>wbce-watchdog-7f2k9x</code>. Die App schlägt beim Erstellen auch automatisch einen zufälligen vor.</p></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sz-step">
+              <div class="num">2</div>
+              <div>
+                <h3>ntfy-App installieren</h3>
+                <p>Die offizielle App heißt schlicht <b>ntfy</b> und ist kostenlos erhältlich:</p>
+                <div class="field-grid">
+                  <div class="field"><div class="k">Android</div><div class="v">Google Play Store oder F-Droid</div></div>
+                  <div class="field"><div class="k">iPhone</div><div class="v">Apple App Store</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sz-step">
+              <div class="num">3</div>
+              <div>
+                <h3>Topic in der App abonnieren</h3>
+                <p>App öffnen → <b>„+"</b> (neues Topic abonnieren) → deinen gewählten Topic-Namen eingeben → <b>Abonnieren</b>. Der Server bleibt auf dem Standard <code>ntfy.sh</code>.</p>
+              </div>
+            </div>
+
+            <div class="sz-step">
+              <div class="num">4</div>
+              <div>
+                <h3>Watchdog mit dem Topic verbinden</h3>
+                <p>Im Modul: Tab <b>Einstellungen → Benachrichtigung → ntfy</b> öffnen, Schalter aktivieren und dasselbe Topic eintragen wie in der App.</p>
+                <div class="sz-notify-box">
+                  <span class="eyebrow" style="margin:0">ntfy-Verbindung</span>
+                  <div class="sz-notify-url-row"><code>Server: https://ntfy.sh</code></div>
+                  <div class="sz-notify-url-row" style="margin-top:6px"><code>Topic: wbce-watchdog-7f2k9x</code></div>
+                </div>
+                <p style="margin-top:10px">Danach <b>Einstellungen speichern</b> klicken.</p>
+              </div>
+            </div>
+
+            <div class="sz-step">
+              <div class="num">5</div>
+              <div>
+                <h3>Testen</h3>
+                <p>Zurück zum Tab <b>Status</b> und auf <b>Testnachricht senden</b> klicken. Innerhalb weniger Sekunden sollte die Push-Benachrichtigung auf dem Handy erscheinen. Kommt nichts an, siehe <a href="#faq">Problembehandlung</a>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><b>Mehrere Geräte, ein Topic.</b><p>Jeder, der dasselbe Topic in der App abonniert (z. B. ein Kollege), erhält dieselben Meldungen. Wer echte Zugriffskontrolle statt eines „geheimen" Namens möchte, kann auf ntfy.sh kostenlos ein Konto anlegen, das Topic reservieren und im Feld <b>„Zugangs-Token (optional)"</b> hinterlegen – oder einen eigenen ntfy-Server selbst hosten.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="email">
+        <span class="eyebrow">Alternative</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-mail"/></svg>E-Mail-Benachrichtigung</div>
+          <p class="lead">Läuft über die in WBCE selbst hinterlegte Mailfunktion (Grundeinstellungen) – kein zusätzlicher Mailserver nötig. Beide Kanäle lassen sich parallel aktivieren.</p>
+          <div class="sz-toggle-row">
+            <div class="t"><b>E-Mail</b><span>Versand über die WBCE-Mailfunktion.</span></div>
+            <div class="sz-switch"><div class="sz-switch-track"></div><div class="sz-switch-handle"></div></div>
+          </div>
+          <div class="field" style="margin-top:10px; max-width:320px"><div class="k">Empfänger</div><div class="v">deine-adresse@example.com</div></div>
+        </div>
+      </section>
+
+      <section id="federation">
+        <span class="eyebrow">Für mehrere Installationen</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg>Federation: mehrere Seiten zentral überwachen</div>
+          <p class="lead">Wer mehrere WBCE-Installationen betreut, muss nicht jede einzeln prüfen. Im Tab <b>Federation</b> lässt sich einer von drei Betriebsmodi wählen.</p>
+          <div class="modes">
+            <div class="mode">
+              <div class="h"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg>Standalone</div>
+              <p>Der Standardmodus. Die Installation prüft und meldet ausschließlich sich selbst.</p>
+            </div>
+            <div class="mode">
+              <div class="h"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg>Satellit</div>
+              <p>Meldet nie selbst – das übernimmt der Hub. Bei kritischen Ereignissen weckt sie den Hub nur kurz per Ping.</p>
+              <ul><li>Eigenen API-Key erzeugen</li><li>Endpunkt-URL + Key beim Hub eintragen</li></ul>
+            </div>
+            <div class="mode">
+              <div class="h"><svg viewBox="0 0 24 24"><use href="#i-server"/></svg>Hub</div>
+              <p>Fragt registrierte Satelliten regelmäßig ab und importiert deren Ereignisse in die eigene Sammelmeldung.</p>
+              <ul><li>Satelliten hinzufügen</li><li>Poll-Intervall festlegen</li></ul>
+            </div>
+          </div>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><p>Ein Satellit überträgt beim Ping keine Daten – nur ein „Hol mich ab" ans Hub. Die eigentlichen Ereignisse holt sich der Hub erst beim nächsten Abfragen.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="satellites">
+        <span class="eyebrow">Nur im Hub-Modus</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-server"/></svg>Satelliten im Überblick</div>
+          <p class="lead">Steht die Installation auf <b>Hub</b>, erscheint direkt nach „Status" der Tab <b>Satelliten</b>. Er zeigt alle eingetragenen Satelliten mit Zustand und Verlauf; eine rote Zahl am Tab nennt, wie viele gerade nicht erreichbar sind oder einen Weck-Ping geschickt haben. Satelliten anlegen und bearbeiten bleibt im Tab <b>Federation</b>.</p>
+
+          <div class="sz-list">
+            <div class="sz-row"><span class="num">1</span><span class="txt"><b>Verteilung:</b> Die Leiste oben zeigt, wie viele Satelliten nicht erreichbar sind, ein Update brauchen, in Ordnung oder deaktiviert sind.</span></div>
+            <div class="sz-row"><span class="num">2</span><span class="txt"><b>Zeile pro Satellit:</b> Name, Adresse, Zustand und der Grund in Klartext – z. B. „Nicht erreichbar seit gestern 19:27" oder „Update fällig: 1.6.7 → 1.6.11". Satelliten mit Problemen stehen oben.</span></div>
+            <div class="sz-row"><span class="num">3</span><span class="txt"><b>Verlaufsstreifen:</b> Jeder Balken fasst einen Abschnitt zusammen. Rechts steht die Verfügbarkeit im gewählten Zeitraum in Prozent (erfolgreiche ÷ alle Abfragen).</span></div>
+            <div class="sz-row"><span class="num">4</span><span class="txt"><b>Alle jetzt abfragen</b> holt sofort den aktuellen Stand aller aktiven Satelliten, unabhängig vom Intervall.</span></div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field"><div class="k">48 Std.</div><div class="v">1 Balken = 1 Stunde</div></div>
+            <div class="field"><div class="k">7 Tage</div><div class="v">1 Balken = 4 Stunden</div></div>
+            <div class="field"><div class="k">30 / 90 Tage</div><div class="v">1 Balken = 1 Tag</div></div>
+            <div class="field"><div class="k">1 Jahr</div><div class="v">1 Balken = 1 Woche</div></div>
+          </div>
+
+          <h3 style="margin:18px 0 6px">Was die Farben bedeuten</h3>
+          <div class="sz-list">
+            <div class="sz-row"><span class="num" style="border-radius:4px;background:#4f8f57"></span><span class="txt"><b>Grün</b> – Satellit hat geantwortet.</span></div>
+            <div class="sz-row"><span class="num" style="border-radius:4px;background:#9a6008"></span><span class="txt"><b>Braun-Orange</b> – geantwortet und dabei Warnungen gemeldet.</span></div>
+            <div class="sz-row"><span class="num" style="border-radius:4px;background:repeating-linear-gradient(135deg,#b02a37 0 3px,#e3a3aa 3px 6px)"></span><span class="txt"><b>Rot gestreift</b> – kritisches Ereignis oder Weck-Ping.</span></div>
+            <div class="sz-row"><span class="num" style="border-radius:4px;background:#b02a37"></span><span class="txt"><b>Rot</b> – keine gültige Antwort (nicht erreichbar, Fehlerseite, falscher Schlüssel).</span></div>
+            <div class="sz-row"><span class="num" style="border-radius:4px;background:#e4e8ee"></span><span class="txt"><b>Hellgrau</b> – in diesem Abschnitt wurde nicht abgefragt.</span></div>
+          </div>
+          <p style="margin-top:10px">Ein Balken ist nach Anteilen geschichtet: Fehlschläge oben, darunter kritisch und Warnung, der Rest grün. Auch ein einzelner Aussetzer unter 24 Abfragen bleibt so sichtbar. Fährt man mit der Maus über einen Balken – oder setzt den Fokus mit der Tab-Taste auf den Streifen und blättert mit den Pfeiltasten –, erscheinen Zeitraum und Zahlen, etwa „Di, 15.12.2026: 23 von 24 Abfragen erfolgreich, 1 fehlgeschlagen".</p>
+
+          <h3 style="margin:18px 0 6px">Detailseite eines Satelliten</h3>
+          <p>Ein Klick auf den Namen öffnet die Detailseite:</p>
+          <ul>
+            <li>Verfügbarkeit der letzten 24 Stunden, 7, 30 und 90 Tage sowie Zahl und Gesamtdauer der Ausfälle</li>
+            <li>Verlauf mit denselben Zeiträumen</li>
+            <li>Liste der Ausfälle: erste fehlgeschlagene Abfrage, Dauer, Ursache</li>
+            <li>Antwortzeit der letzten 48 Abfragen</li>
+            <li>die letzten Ereignisse, die dieser Satellit gemeldet hat</li>
+            <li>Knöpfe <b>Jetzt abfragen</b> und <b>Verbindung bearbeiten</b> (springt zum Eintrag im Tab Federation)</li>
+          </ul>
+
+          <div class="sz-alert is-warn">
+            <svg viewBox="0 0 24 24"><use href="#i-warn"/></svg>
+            <div><b>Die Auflösung entspricht dem Abfrage-Intervall.</b><p>Der Verlauf ist eine Aufzeichnung der Hub-Abfragen, keine minutengenaue Erreichbarkeitsmessung. Fragt der Hub täglich ab, gibt es einen Messpunkt pro Tag – in der Ansicht „48 Std." bleiben dann fast alle Balken grau. Kurze Ausfälle zwischen zwei Abfragen sieht der Watchdog nicht. Für eine feinere Darstellung das Intervall unter Federation verkleinern (pro Satellit oder global).</p></div>
+          </div>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><p>Aufgezeichnet wird ab Version 0.7.0 – ältere Zeiträume bleiben grau. Der Hub hebt jede Abfrage 400 Tage auf und räumt ältere Einträge selbst auf. Wird ein Satellit gelöscht, verschwindet auch sein Verlauf.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboard">
+        <span class="eyebrow">Übersicht</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-gauge"/></svg>Das Status-Dashboard lesen</div>
+          <p class="lead">Der Tab <b>Status</b> zeigt auf einen Blick, ob alles in Ordnung ist:</p>
+          <div class="sz-status is-ok">
+            <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;color:#27ae60;flex-shrink:0"><use href="#i-check"/></svg>
+            <div><div class="sz-status-title">Grün – alles in Ordnung</div><div class="sz-status-sub">Prüfung lief, nichts Auffälliges gefunden.</div></div>
+          </div>
+          <div class="sz-status" style="margin-top:8px">
+            <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;color:var(--sz-warn);flex-shrink:0"><use href="#i-warn"/></svg>
+            <div><div class="sz-status-title">Gelb – beachten</div><div class="sz-status-sub">Z. B. ein Update ist verfügbar oder relevante Errorlog-Zeilen wurden gefunden.</div></div>
+          </div>
+          <div class="sz-status" style="margin-top:8px">
+            <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;color:var(--sz-muted);flex-shrink:0"><use href="#i-toggle"/></svg>
+            <div><div class="sz-status-title">Grau – deaktiviert / nicht zutreffend</div><div class="sz-status-sub">Z. B. „unterdrückt (Satelliten-Modus)" – kein Fehler, sondern Absicht.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <span class="eyebrow">Hilfe</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-question"/></svg>Problembehandlung</div>
+          <div class="sz-stack">
+            <div class="accordion-item is-open">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Die Testnachricht kommt nicht auf dem Handy an</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Prüfe, ob der Topic-Name im Modul (Einstellungen → ntfy) exakt derselbe ist wie in der App abonniert – Groß-/Kleinschreibung zählt. Server-Feld sollte <code>https://ntfy.sh</code> sein, außer du hostest selbst. Prüfe außerdem, ob in der App Benachrichtigungen für ntfy in den Handy-Einstellungen erlaubt sind.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Im Satelliten-Modus erscheint „Kein Benachrichtigungskanal konfiguriert"</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Das ist normal und kein Fehler: Im Satelliten-Modus meldet die Installation grundsätzlich nie lokal – das übernimmt der Hub nach dem Abfragen. Ein Kanal muss hier nicht konfiguriert sein.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Der Tab „Satelliten" fehlt</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Den Tab gibt es nur im Betriebsmodus <b>Hub</b>. Im Tab Federation den Modus prüfen und gegebenenfalls umstellen.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Der Verlauf eines Satelliten ist grau oder lückenhaft</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Grau heißt „in diesem Abschnitt nicht abgefragt". Das ist normal für die Zeit vor dem Update auf 0.7.0, bei deaktivierten Satelliten und wenn das Abfrage-Intervall größer ist als ein Balken (z. B. täglich abfragen, aber „48 Std." ansehen). Der Hub fragt außerdem nur, wenn er selbst läuft – also bei Seitenaufrufen auf der Hub-Installation. Hat die Hub-Seite längere Zeit keine Besucher, entstehen Lücken.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Der Update-Check zeigt einen HTTP-Fehler</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Der Server braucht ausgehenden Internetzugriff (cURL oder <code>allow_url_fopen</code>), um die GitHub-API zu erreichen. Das lässt sich beim Hoster bzw. in der PHP-Konfiguration prüfen.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Die Errorlog-Prüfung hat keine Wirkung</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">Sie setzt das Core-Modul „errorlogger" voraus – ohne dieses Modul kann der Watchdog keine Log-Datei finden.</div></div>
+            </div>
+            <div class="accordion-item">
+              <div class="accordion-header" onclick="this.closest('.accordion-item').classList.toggle('is-open')">
+                <span class="accordion-title">Was macht „Baseline zurücksetzen" im Tab Ereignisse?</span>
+                <span class="accordion-icon"></span>
+              </div>
+              <div class="accordion-content"><div class="accordion-content-inner">
+                Setzt das interne Vergleichs-Gedächtnis des Watchdogs zurück – so, als wäre das Modul gerade frisch installiert: bereits bekannte RSS-Feed-Einträge, die aktuelle Position im Errorlog, der letzte Mitgliederstand der Benutzergruppen und der zuletzt gemeldete Update-Stand werden vergessen.<br><br>
+                Der Lauf direkt danach ist bewusst <b>still</b> – genau wie bei der Erstinstallation legt er nur neue Ausgangswerte fest, es kommt also <b>keine</b> Flut an Nachmeldungen. Sinnvoll z. B. nach größeren manuellen Änderungen an den Feeds/Gruppen oder wenn der erkannte Zustand nicht mehr zur Realität passt.<br><br>
+                Betrifft nur dieses interne Gedächtnis, nicht die sichtbare Ereignisliste – die leert man separat über <b>„Liste leeren"</b> daneben.
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer id="support">
+    <div class="inner fwrap">
+      <span>WBCE Watchdog · Version 0.7.0 · GNU General Public License · Jürgen Auerbach</span>
+      <a class="sz-save-btn" href="https://www.paypal.com/paypalme/WBCECMS" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>Entwicklung unterstützen
+      </a>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

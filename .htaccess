@@ -1,0 +1,12 @@
+# WBCE Watchdog
+#
+# Many Apache + PHP-FPM setups (mod_proxy_fcgi in particular) strip the
+# Authorization header before it reaches PHP - a long-standing, common
+# gotcha for any Bearer-token API, not specific to this server. This
+# rescues it into $_SERVER['HTTP_AUTHORIZATION'] for satellite_api.php.
+# Harmless no-op wherever the header already comes through untouched.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} ^(.+)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+</IfModule>
