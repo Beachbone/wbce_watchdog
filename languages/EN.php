@@ -3,7 +3,7 @@
  * WBCE Watchdog – languages/EN.php
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -18,6 +18,7 @@ $MOD_WBCE_WATCHDOG = array(
     'EV_UPDATE_REMIND'      => 'Reminder: WBCE update %s still pending (installed: %s)',
     'EV_FEED_UPDATED'       => 'New post in topic "%s"',
     'EV_ERRORLOG_TITLE'     => '%d new relevant errorlog entries',
+    'EV_ERRORLOG_TITLE_ONE' => '%d new relevant errorlog entry',
     'EV_ERRORLOG_REDACTED'  => '[line with sensitive data suppressed]',
     'EV_ERRORLOG_TRUNC'     => 'Log grew by more than 2 MB – only the last part was evaluated',
     'EV_USERS_CRIT_TITLE'   => 'Critical group "%s" changed: %d → %d members',
@@ -35,7 +36,17 @@ $MOD_WBCE_WATCHDOG = array(
 
     // Notifications
     'N_CRITICAL_TITLE'      => 'CRITICAL: user group changed',
-    'N_DIGEST_TITLE'        => 'Watchdog: %d event(s)',
+    'N_DIGEST_TITLE'        => 'Watchdog: %d events',
+    'N_DIGEST_TITLE_ONE'    => 'Watchdog: %d event',
+    'N_COUNT'               => '%d new notifications',
+    'N_COUNT_ONE'           => '%d new notification',
+    'N_GROUP_SELF'          => 'This installation',
+    'N_GROUP_SAT'           => 'Satellite: %s',
+    'N_MORE'                => '… and %d more notifications, see the backend.',
+    'N_MORE_ONE'            => '… and %d more notification, see the backend.',
+    'N_OPEN_BACKEND'        => 'View in backend',
+    'N_LOGIN_BACKEND'       => 'Log in to backend',
+    'N_FOOTER'              => 'Sent by WBCE Watchdog %s on %s',
     'N_TEST_TITLE'          => 'Watchdog test message',
     'N_TEST_BODY'           => 'If you can read this, the notification channel works.',
 
@@ -123,6 +134,8 @@ $MOD_WBCE_WATCHDOG = array(
     'F_REMIND_DAYS'         => 'Remind every … days',
     'F_REMIND_DAYS_HINT'    => '0 = report once only.',
     'F_CHK_FEEDS'           => 'RSS feeds',
+    'F_FEEDS_NOTE_SAT'      => 'In satellite mode you may switch the feeds off: the hub reports each forum post only once, even if several satellites find it.',
+    'F_FEEDS_NOTE_HUB'      => 'As long as at least one feed is active here, the hub drops the feed notifications of its satellites. Without feeds of its own it takes them over, but each post only once.',
     'F_CHK_FEEDS_HINT'      => 'New posts in the configured feeds (e.g. security advisories in the WBCE forum).',
     'F_FEED_LABEL'          => 'Label',
     'F_FEED_URL'            => 'Feed URL',
@@ -311,6 +324,9 @@ $MOD_WBCE_WATCHDOG = array(
     'BTN_POLL_ONE'          => 'Poll now',
     'BTN_POLL_ALL'          => 'Poll all now',
     'BTN_EDIT_SAT'          => 'Edit connection',
+    'BTN_SAT_LOGIN'         => 'Log in to backend',
+    'SAT_LOGIN_SHORT'       => 'Backend',
+    'SAT_LOGIN_A11Y'        => 'of %s (opens in a new window)',
     'SAT_AV_24H'            => 'Available 24 h',
     'SAT_AV_7D'             => 'Available 7 days',
     'SAT_AV_30D'            => 'Available 30 days',

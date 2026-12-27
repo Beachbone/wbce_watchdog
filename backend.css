@@ -256,6 +256,8 @@
 .wbce_watchdog-tool .wd-hist-name { display: flex; flex-direction: column; gap: .15rem; align-items: flex-start; }
 .wbce_watchdog-tool .wd-hist-name a { font-weight: 700; }
 .wbce_watchdog-tool .wd-hist-name .wd-mono { overflow-wrap: anywhere; }
+.wbce_watchdog-tool .wd-hist-name a.wd-sat-login { font-weight: 400; font-size: .82rem; }
+.wbce_watchdog-tool .wd-hist-name a.wd-sat-login .fa { margin-right: .15rem; }
 .wbce_watchdog-tool .wd-hist-why { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-top: .35rem; font-size: .82rem; color: var(--text-dim); }
 .wbce_watchdog-tool .wd-hist-pct b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--text); }
 .wbce_watchdog-tool .wd-hist-pct .wd-dim { font-size: .75rem; }

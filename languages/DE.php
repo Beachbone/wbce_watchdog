@@ -3,7 +3,7 @@
  * WBCE Watchdog – languages/DE.php
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -18,6 +18,7 @@ $MOD_WBCE_WATCHDOG = array(
     'EV_UPDATE_REMIND'      => 'Erinnerung: WBCE-Update %s weiterhin ausstehend (installiert: %s)',
     'EV_FEED_UPDATED'       => 'Neuer Beitrag im Thema „%s"',
     'EV_ERRORLOG_TITLE'     => '%d neue relevante Einträge im Errorlog',
+    'EV_ERRORLOG_TITLE_ONE' => '%d neuer relevanter Eintrag im Errorlog',
     'EV_ERRORLOG_REDACTED'  => '[Zeile mit sensiblen Daten unterdrückt]',
     'EV_ERRORLOG_TRUNC'     => 'Log-Zuwachs größer als 2 MB – nur der letzte Teil wurde ausgewertet',
     'EV_USERS_CRIT_TITLE'   => 'Kritische Gruppe „%s" geändert: %d → %d Mitglieder',
@@ -35,7 +36,17 @@ $MOD_WBCE_WATCHDOG = array(
 
     // Notifications
     'N_CRITICAL_TITLE'      => 'KRITISCH: Änderung an Benutzergruppe',
-    'N_DIGEST_TITLE'        => 'Watchdog: %d Ereignis(se)',
+    'N_DIGEST_TITLE'        => 'Watchdog: %d Ereignisse',
+    'N_DIGEST_TITLE_ONE'    => 'Watchdog: %d Ereignis',
+    'N_COUNT'               => '%d neue Meldungen',
+    'N_COUNT_ONE'           => '%d neue Meldung',
+    'N_GROUP_SELF'          => 'Diese Installation',
+    'N_GROUP_SAT'           => 'Satellit: %s',
+    'N_MORE'                => '… und %d weitere Meldungen, siehe Backend.',
+    'N_MORE_ONE'            => '… und %d weitere Meldung, siehe Backend.',
+    'N_OPEN_BACKEND'        => 'Im Backend ansehen',
+    'N_LOGIN_BACKEND'       => 'Im Backend anmelden',
+    'N_FOOTER'              => 'Gesendet vom WBCE Watchdog %s auf %s',
     'N_TEST_TITLE'          => 'Watchdog-Testnachricht',
     'N_TEST_BODY'           => 'Wenn du das liest, funktioniert der Benachrichtigungskanal.',
 
@@ -123,6 +134,8 @@ $MOD_WBCE_WATCHDOG = array(
     'F_REMIND_DAYS'         => 'Erinnerung alle … Tage',
     'F_REMIND_DAYS_HINT'    => '0 = nur einmal melden.',
     'F_CHK_FEEDS'           => 'RSS-Feeds',
+    'F_FEEDS_NOTE_SAT'      => 'Im Satelliten-Modus kannst du die Feeds auch ausschalten: Der Hub meldet jeden Forumsbeitrag nur einmal, auch wenn mehrere Satelliten ihn finden.',
+    'F_FEEDS_NOTE_HUB'      => 'Solange hier mindestens ein Feed aktiv ist, verwirft der Hub die Feed-Meldungen seiner Satelliten. Ohne eigene Feeds übernimmt er sie, jeden Beitrag aber nur einmal.',
     'F_CHK_FEEDS_HINT'      => 'Neue Beiträge in den eingetragenen Feeds (z. B. Sicherheitshinweise im WBCE-Forum).',
     'F_FEED_LABEL'          => 'Bezeichnung',
     'F_FEED_URL'            => 'Feed-URL',
@@ -311,6 +324,9 @@ $MOD_WBCE_WATCHDOG = array(
     'BTN_POLL_ONE'          => 'Jetzt abfragen',
     'BTN_POLL_ALL'          => 'Alle jetzt abfragen',
     'BTN_EDIT_SAT'          => 'Verbindung bearbeiten',
+    'BTN_SAT_LOGIN'         => 'Im Backend anmelden',
+    'SAT_LOGIN_SHORT'       => 'Backend',
+    'SAT_LOGIN_A11Y'        => 'von %s öffnen (neues Fenster)',
     'SAT_AV_24H'            => 'Verfügbar 24 Std.',
     'SAT_AV_7D'             => 'Verfügbar 7 Tage',
     'SAT_AV_30D'            => 'Verfügbar 30 Tage',

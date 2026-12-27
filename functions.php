@@ -7,7 +7,7 @@
  * Written against the classic $database API so it runs on WBCE 1.5 … 1.7.
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -19,7 +19,7 @@ if (defined('WD_FUNCTIONS_LOADED')) {
 }
 define('WD_FUNCTIONS_LOADED', true);
 
-define('WD_VERSION',        '0.7.0');
+define('WD_VERSION',        '0.8.0');
 define('WD_MODULE_DIR',     basename(__DIR__));   // survives the folder being renamed
 define('WD_TBL_SETTINGS',   TABLE_PREFIX . 'mod_wbce_watchdog_settings');
 define('WD_TBL_EVENTS',     TABLE_PREFIX . 'mod_wbce_watchdog_events');
@@ -69,7 +69,13 @@ function wd_l($key)
 }
 
 /* ---------------------------------------------------------------------
- * Database helpers (classic API: query / fetchRow / get_one / escapeString)
+ * Database helpers
+ *
+ * Values always go in as positional ? placeholders. WBCE 1.7 binds them
+ * itself (PDO) and reports errors through hasError()/getError(); on 1.5/1.6
+ * the classic API has neither, so wd_bind() fills the placeholders with
+ * escaped literals and errors come from is_error()/get_error(). SQL passed
+ * together with $params must not contain a literal "?" of its own.
  * ------------------------------------------------------------------- */
 
 function wd_db()
@@ -78,30 +84,87 @@ function wd_db()
     return $database;
 }
 
-function wd_esc($value)
+/**
+ * True on WBCE 1.7+ (PDO Database class with bound parameters).
+ */
+function wd_db_modern()
 {
-    return wd_db()->escapeString((string) $value);
+    static $modern = null;
+    if ($modern === null) {
+        $db = wd_db();
+        $modern = is_object($db) && method_exists($db, 'hasError') && method_exists($db, 'fetchValue');
+    }
+    return $modern;
 }
 
-function wd_query($sql)
+/**
+ * Legacy path only: replaces each ? with the next value as an SQL literal.
+ */
+function wd_bind($sql, array $params)
 {
+    if (!$params) {
+        return $sql;
+    }
+    $db = wd_db();
+    $i  = 0;
+    return preg_replace_callback('/\?/', function () use (&$i, $params, $db) {
+        $v = array_key_exists($i, $params) ? $params[$i] : null;
+        $i++;
+        if ($v === null) {
+            return 'NULL';
+        }
+        if (is_bool($v)) {
+            return $v ? '1' : '0';
+        }
+        if (is_int($v) || is_float($v)) {
+            return (string) $v;
+        }
+        return "'" . $db->escapeString((string) $v) . "'";
+    }, $sql);
+}
+
+function wd_query($sql, array $params = array())
+{
+    $db = wd_db();
     try {
-        $res = wd_db()->query($sql);
+        if (wd_db_modern()) {
+            $res = $db->query($sql, $params);
+            if ($db->hasError()) {
+                $GLOBALS['wd_db_error'] = $db->getError();
+                return false;
+            }
+            return $res;
+        }
+        $res = $db->query(wd_bind($sql, $params));
     } catch (Exception $e) {
         $GLOBALS['wd_db_error'] = $e->getMessage();
         return false;
     }
-    if (method_exists(wd_db(), 'is_error') && wd_db()->is_error()) {
-        $GLOBALS['wd_db_error'] = wd_db()->get_error();
+    if (method_exists($db, 'is_error') && $db->is_error()) {
+        $GLOBALS['wd_db_error'] = $db->get_error();
         return false;
     }
     return $res;
 }
 
-function wd_rows($sql)
+function wd_rows($sql, array $params = array())
 {
+    if (wd_db_modern()) {
+        $db = wd_db();
+        try {
+            $rows = $db->fetchAll($sql, $params);
+        } catch (Exception $e) {
+            $GLOBALS['wd_db_error'] = $e->getMessage();
+            return array();
+        }
+        if ($db->hasError()) {
+            $GLOBALS['wd_db_error'] = $db->getError();
+            return array();
+        }
+        return is_array($rows) ? $rows : array();
+    }
     $out = array();
-    $res = wd_query($sql);
+    $res = wd_query($sql, $params);
     if ($res) {
         while ($row = $res->fetchRow()) {
             $out[] = $row;
@@ -110,15 +173,28 @@ function wd_rows($sql)
     return $out;
 }
 
-function wd_one($sql, $default = null)
+/**
+ * First column of the first row. Only used for numbers (COUNT/MIN/MAX):
+ * "no row" comes back as '' (1.7, 1.5.4) or null (1.6), both map to $default.
+ */
+function wd_one($sql, $default = null, array $params = array())
 {
+    $db = wd_db();
     try {
-        $val = wd_db()->get_one($sql);
+        if (wd_db_modern()) {
+            $val = $db->fetchValue($sql, $params);
+            if ($db->hasError()) {
+                $GLOBALS['wd_db_error'] = $db->getError();
+                return $default;
+            }
+        } else {
+            $val = $db->get_one(wd_bind($sql, $params));
+        }
     } catch (Exception $e) {
         $GLOBALS['wd_db_error'] = $e->getMessage();
         return $default;
     }
-    return ($val === false || $val === null) ? $default : $val;
+    return ($val === false || $val === null || $val === '') ? $default : $val;
 }
 
 /**
@@ -264,7 +340,7 @@ function wd_set($name, $value)
 {
     wd_settings();
     $GLOBALS['wd_settings'][$name] = (string) $value;
-    return wd_query("REPLACE INTO `" . WD_TBL_SETTINGS . "` (`name`, `value`) VALUES ('" . wd_esc($name) . "', '" . wd_esc($value) . "')") !== false;
+    return wd_query("REPLACE INTO `" . WD_TBL_SETTINGS . "` (`name`, `value`) VALUES (?, ?)", array((string) $name, (string) $value)) !== false;
 }
 
 function wd_get_json($name)
@@ -407,7 +483,7 @@ function wd_http($url, $method = 'GET', $body = null, $headers = array(), $timeo
 
 function wd_event_exists($key)
 {
-    return (int) wd_one("SELECT COUNT(*) FROM `" . WD_TBL_EVENTS . "` WHERE `event_key`='" . wd_esc($key) . "'", 0) > 0;
+    return (int) wd_one("SELECT COUNT(*) FROM `" . WD_TBL_EVENTS . "` WHERE `event_key`=?", 0, array((string) $key)) > 0;
 }
 
 function wd_add_event($category, $severity, $key, $title, $message = '')
@@ -417,8 +493,8 @@ function wd_add_event($category, $severity, $key, $title, $message = '')
     }
     return wd_query("INSERT INTO `" . WD_TBL_EVENTS . "`
         (`created`, `category`, `severity`, `event_key`, `title`, `message`, `notified`, `notified_at`)
-        VALUES (" . time() . ", '" . wd_esc($category) . "', '" . wd_esc($severity) . "', '" . wd_esc($key) . "',
-                '" . wd_esc(wd_cut($title, 250)) . "', '" . wd_esc($message) . "', 0, 0)") !== false;
+        VALUES (?, ?, ?, ?, ?, ?, 0, 0)",
+        array(time(), (string) $category, (string) $severity, (string) $key, wd_cut($title, 250), (string) $message)) !== false;
 }
 
 /**
@@ -580,18 +656,19 @@ function wd_check_feeds(&$log, $baseline)
                 continue;
             }
             $hash = sha1($feed['url'] . '|' . $it['guid']);
-            $seen = wd_rows("SELECT `pub_date` FROM `" . WD_TBL_SEEN . "` WHERE `guid_hash`='" . $hash . "' LIMIT 1");
+            $seen = wd_rows("SELECT `pub_date` FROM `" . WD_TBL_SEEN . "` WHERE `guid_hash`=? LIMIT 1", array($hash));
             if (!$seen) {
                 wd_query("INSERT INTO `" . WD_TBL_SEEN . "` (`guid_hash`, `feed_url`, `guid`, `pub_date`, `title`, `link`, `first_seen`)
-                    VALUES ('$hash', '" . wd_esc(wd_cut($feed['url'], 255)) . "', '" . wd_esc(wd_cut($it['guid'], 255)) . "', " . $it['date'] . ",
-                            '" . wd_esc(wd_cut($it['title'], 255)) . "', '" . wd_esc(wd_cut($it['link'], 255)) . "', " . time() . ")");
+                    VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    array($hash, wd_cut($feed['url'], 255), wd_cut($it['guid'], 255), (int) $it['date'],
+                          wd_cut($it['title'], 255), wd_cut($it['link'], 255), time()));
                 if (!$feedBaseline) {
                     wd_add_event('feed', 'warning', 'feed:' . $hash . ':' . $it['date'], $label . ': ' . $it['title'], $it['link']);
                     $new++;
                 }
             } elseif ($it['date'] > 0 && $it['date'] > (int) $seen[0]['pub_date']) {
                 // Feeds whose pubDate is the last post: a reply in a known topic counts as an update
-                wd_query("UPDATE `" . WD_TBL_SEEN . "` SET `pub_date`=" . $it['date'] . " WHERE `guid_hash`='" . $hash . "'");
+                wd_query("UPDATE `" . WD_TBL_SEEN . "` SET `pub_date`=? WHERE `guid_hash`=?", array((int) $it['date'], $hash));
                 if (!$feedBaseline) {
                     wd_add_event('feed', 'warning', 'feed:' . $hash . ':' . $it['date'], $label . ': ' . sprintf(wd_l('EV_FEED_UPDATED'), $it['title']), $it['link']);
                     $new++;
@@ -684,7 +761,7 @@ function wd_migrate_feeds()
     // Seen rows of the old forum feeds can never match again.
     foreach (wd_rows("SELECT DISTINCT `feed_url` FROM `" . WD_TBL_SEEN . "`") as $row) {
         if (wd_feed_url_replacement($row['feed_url']) !== '') {
-            wd_query("DELETE FROM `" . WD_TBL_SEEN . "` WHERE `feed_url`='" . wd_esc($row['feed_url']) . "'");
+            wd_query("DELETE FROM `" . WD_TBL_SEEN . "` WHERE `feed_url`=?", array((string) $row['feed_url']));
         }
     }
 }
@@ -771,7 +848,7 @@ function wd_check_errorlog(&$log, $baseline)
             $msg .= "\n(" . wd_l('EV_ERRORLOG_TRUNC') . ')';
         }
         wd_add_event('errorlog', 'warning', 'errorlog:' . time() . ':' . mt_rand(),
-            sprintf(wd_l('EV_ERRORLOG_TITLE'), count($hits)), $msg);
+            sprintf(wd_l(count($hits) === 1 ? 'EV_ERRORLOG_TITLE_ONE' : 'EV_ERRORLOG_TITLE'), count($hits)), $msg);
     }
 }
 
@@ -880,7 +957,7 @@ function wd_channels_configured()
  * Send one message over every enabled channel. Returns true if at least one
  * channel succeeded; $errors collects per-channel failures.
  */
-function wd_send($title, $body, $priority, &$errors)
+function wd_send($title, $body, $priority, &$errors, array $opts = array())
 {
     $errors = array();
     $sent   = false;
@@ -890,13 +967,22 @@ function wd_send($title, $body, $priority, &$errors)
         if ($server === '') {
             $server = 'https://ntfy.sh';
         }
-        $payload = json_encode(array(
+        $sev  = isset($opts['tag']) ? $opts['tag'] : '';
+        $tags = array('critical' => 'rotating_light', 'warning' => 'warning');
+        $msg  = array(
             'topic'    => wd_get('ntfy_topic'),
             'title'    => $title,
             'message'  => $body,
             'priority' => (int) $priority,
-            'tags'     => array($priority >= 5 ? 'rotating_light' : 'dog'),
-        ));
+            'tags'     => array(isset($tags[$sev]) ? $tags[$sev] : ($priority >= 5 ? 'rotating_light' : 'dog')),
+        );
+        // No click target: tapping the notification only opens it, so it can be
+        // read without a backend session. The login link has to be tapped on purpose.
+        $login = wd_backend_login_url();
+        if ($login !== '' && wd_is_valid_url($login)) {
+            $msg['actions'] = array(array('action' => 'view', 'label' => wd_l('N_LOGIN_BACKEND'), 'url' => $login));
+        }
+        $payload = json_encode($msg);
         $headers = array('Content-Type: application/json');
         if (wd_get('ntfy_token') !== '') {
             $headers[] = 'Authorization: Bearer ' . wd_get('ntfy_token');
@@ -921,7 +1007,10 @@ function wd_send($title, $body, $priority, &$errors)
             $from = defined('SERVER_EMAIL') && SERVER_EMAIL !== '' ? SERVER_EMAIL : wd_get('mail_to');
             $ok   = false;
             try {
-                $ok = $obj->mail($from, wd_get('mail_to'), $title, $body, 'WBCE Watchdog');
+                // The core mailer sends HTML (nl2br body, strip_tags text part):
+                // plain text must be escaped, or "<" from a log line breaks the mail.
+                $html = isset($opts['html']) ? $opts['html'] : htmlspecialchars((string) $body, ENT_NOQUOTES, 'UTF-8');
+                $ok = $obj->mail($from, wd_get('mail_to'), $title, $html, 'WBCE Watchdog');
             } catch (Exception $e) {
                 $errors[] = 'mail: ' . $e->getMessage();
             }
@@ -941,17 +1030,226 @@ function wd_send($title, $body, $priority, &$errors)
     return $sent;
 }
 
-function wd_format_events(array $events)
+/**
+ * Backend page of this installation's Watchdog (events tab), used as the
+ * link at the end of mails.
+ */
+/**
+ * Login page of this installation's backend (link in ntfy messages).
+ */
+function wd_backend_login_url()
 {
-    $out = array();
-    foreach ($events as $e) {
-        $line = '• [' . wd_l('CAT_' . strtoupper($e['category'])) . '] ' . $e['title'];
-        if ($e['message'] !== '') {
-            $line .= "\n" . $e['message'];
+    $admin = defined('ADMIN_URL') ? ADMIN_URL : (defined('WB_URL') ? WB_URL . '/admin' : '');
+    return $admin === '' ? '' : rtrim($admin, '/') . '/login/index.php';
+}
+
+function wd_backend_events_url()
+{
+    $admin = defined('ADMIN_URL') ? ADMIN_URL : (defined('WB_URL') ? WB_URL . '/admin' : '');
+    return $admin === '' ? '' : rtrim($admin, '/') . '/admintools/tool.php?tool=' . WD_MODULE_DIR . '&tab=events';
+}
+
+/**
+ * Splits events into groups: this installation first, then one group per
+ * satellite (event_key "sat<ID>:…", title prefixed "[Name] "). Inside a
+ * group: critical, warning, info, then oldest first.
+ */
+function wd_group_events(array $events)
+{
+    $names = array();
+    if (wd_mode() === 'hub') {
+        foreach (wd_satellites() as $s) {
+            $names[(int) $s['id']] = $s['name'];
         }
-        $out[] = $line;
     }
-    return implode("\n\n", $out);
+    $rank   = array('critical' => 0, 'warning' => 1, 'info' => 2);
+    $groups = array('' => array());
+    foreach ($events as $e) {
+        $gid   = '';
+        $title = (string) $e['title'];
+        if (preg_match('/^sat(\d+):/', (string) $e['event_key'], $m)) {
+            $sid  = (int) $m[1];
+            $name = isset($names[$sid]) ? $names[$sid] : '';
+            if ($name === '' && preg_match('/^\[([^\]]+)\]\s/', $title, $t)) {
+                $name = $t[1];
+            }
+            $gid = $name !== '' ? $name : '#' . $sid;
+            if (strpos($title, '[' . $gid . '] ') === 0) {
+                $title = substr($title, strlen($gid) + 3);
+            }
+        }
+        $e['title'] = $title;
+        $groups[$gid][] = $e;
+    }
+    foreach ($groups as $gid => $list) {
+        usort($list, function ($a, $b) use ($rank) {
+            $ra = isset($rank[$a['severity']]) ? $rank[$a['severity']] : 3;
+            $rb = isset($rank[$b['severity']]) ? $rank[$b['severity']] : 3;
+            if ($ra !== $rb) {
+                return $ra - $rb;
+            }
+            return (int) $a['created'] - (int) $b['created'];
+        });
+        $groups[$gid] = $list;
+    }
+    if (!$groups['']) {
+        unset($groups['']);
+    }
+    return $groups;
+}
+
+function wd_sev_label($sev)
+{
+    $k = 'SEV_' . strtoupper((string) $sev);
+    $l = wd_l($k);
+    return $l === $k ? (string) $sev : $l;
+}
+
+function wd_cat_label($cat)
+{
+    $k = 'CAT_' . strtoupper((string) $cat);
+    $l = wd_l($k);
+    return $l === $k ? (string) $cat : $l;
+}
+
+/**
+ * Shortens a multi-line message to $maxLines lines / $maxChars characters.
+ */
+function wd_clip_message($text, $maxLines, $maxChars)
+{
+    $len   = function ($s) { return function_exists('mb_strlen') ? mb_strlen($s, 'UTF-8') : strlen($s); };
+    $lines = explode("\n", trim(str_replace("\r", '', (string) $text)));
+    $keep  = array();
+    $used  = 0;
+    foreach ($lines as $line) {
+        if (count($keep) >= $maxLines || ($keep && $used + $len($line) > $maxChars)) {
+            break;
+        }
+        $keep[] = $line;
+        $used  += $len($line) + 1;
+    }
+    // Whole lines are dropped; only a single over-long first line gets cut.
+    if (count($keep) === 1 && $len($keep[0]) > $maxChars) {
+        $keep[0] = wd_cut($keep[0], $maxChars);
+    }
+    $rest = count($lines) - count($keep);
+    return implode("\n", $keep) . ($rest > 0 ? "\n… +" . $rest : '');
+}
+
+/**
+ * Plain-text body for ntfy. ntfy turns messages over 4096 bytes into a file
+ * attachment, so the body stops before that and points to the backend.
+ */
+function wd_format_events_text(array $events, $maxBytes = 3600)
+{
+    $marks  = array('critical' => '🔴', 'warning' => '🟠', 'info' => '🔵');
+    $groups = wd_group_events($events);
+    $multi  = count($groups) > 1 || !isset($groups['']);
+    $out    = '';
+    $shown  = 0;
+    foreach ($groups as $gid => $list) {
+        $head = $multi ? '— ' . ($gid === '' ? wd_l('N_GROUP_SELF') : sprintf(wd_l('N_GROUP_SAT'), $gid)) . " —\n" : '';
+        foreach ($list as $e) {
+            $item = (isset($marks[$e['severity']]) ? $marks[$e['severity']] . ' ' : '')
+                . wd_sev_label($e['severity']) . ' · ' . wd_cat_label($e['category']) . "\n"
+                . $e['title'];
+            if (trim((string) $e['message']) !== '') {
+                $item .= "\n" . wd_clip_message($e['message'], 4, 400);
+            }
+            $add = ($out === '' ? '' : "\n\n") . $head . $item;
+            if ($shown > 0 && strlen($out . $add) > $maxBytes) {
+                break 2;
+            }
+            $out  .= $add;
+            $head  = '';
+            $shown++;
+        }
+    }
+    $rest = count($events) - $shown;
+    if ($rest > 0) {
+        $out .= "\n\n" . sprintf(wd_l($rest === 1 ? 'N_MORE_ONE' : 'N_MORE'), $rest);
+    }
+    $login = wd_backend_login_url();
+    if ($login !== '') {
+        $out .= "\n\n" . wd_l('N_LOGIN_BACKEND') . ': ' . $login;
+    }
+    return $out;
+}
+
+/**
+ * HTML body for mail. The core mailer sends HTML with nl2br($message) as body
+ * and strip_tags($message) as text part, so line breaks are plain "\n" (no
+ * <br>, no block elements) and every link shows its URL as text.
+ */
+function wd_format_events_html(array $events)
+{
+    // Only what HTML needs: <, > and an & that would start an entity. A bare &
+    // stays, so links in the text part (strip_tags) can still be copied.
+    $esc    = function ($s) {
+        $s = preg_replace('/&(?=#?[a-z0-9]+;)/i', '&amp;', (string) $s);
+        return str_replace(array('<', '>'), array('&lt;', '&gt;'), $s);
+    };
+    $attr   = function ($s) { return str_replace(array('"', '<', '>'), array('%22', '%3C', '%3E'), (string) $s); };
+    $colors = array('critical' => '#b02a37', 'warning' => '#8a5300', 'info' => '#2c5d8f');
+    $groups = wd_group_events($events);
+    $multi  = count($groups) > 1 || !isset($groups['']);
+    $n      = count($events);
+    $out    = '<b style="font-size:16px">' . $esc('WBCE Watchdog · ' . wd_site_name()) . '</b>' . "\n"
+            . $esc(sprintf(wd_l($n === 1 ? 'N_COUNT_ONE' : 'N_COUNT'), $n)) . "\n";
+    foreach ($groups as $gid => $list) {
+        if ($multi) {
+            $out .= "\n" . '<b style="font-size:15px">' . $esc($gid === '' ? wd_l('N_GROUP_SELF') : sprintf(wd_l('N_GROUP_SAT'), $gid)) . '</b>' . "\n";
+        }
+        foreach ($list as $e) {
+            $c    = isset($colors[$e['severity']]) ? $colors[$e['severity']] : '#555555';
+            $out .= "\n" . '<span style="color:' . $c . ';font-weight:bold">■ ' . $esc(wd_sev_label($e['severity'])) . '</span>'
+                  . ' · ' . $esc(wd_cat_label($e['category'])) . "\n"
+                  . '<b>' . $esc($e['title']) . '</b>';
+            $msg = trim((string) $e['message']);
+            if ($msg !== '') {
+                if (preg_match('#^https?://\S+$#i', $msg)) {
+                    $out .= "\n" . '<a href="' . $attr($msg) . '">' . $esc($msg) . '</a>';
+                } else {
+                    $out .= "\n" . '<span style="font-family:monospace;font-size:13px;color:#333333">'
+                          . $esc(wd_clip_message($msg, 12, 2000)) . '</span>';
+                }
+            }
+            $out .= "\n";
+        }
+    }
+    $url = wd_backend_events_url();
+    if ($url !== '') {
+        $out .= "\n" . $esc(wd_l('N_OPEN_BACKEND')) . ': <a href="' . $attr($url) . '">' . $esc($url) . '</a>' . "\n";
+    }
+    $out .= '<small style="color:#555555">' . $esc(sprintf(wd_l('N_FOOTER'), WD_VERSION, wd_site_name())) . '</small>';
+    return $out;
+}
+
+/**
+ * Highest severity among $events ('' for none).
+ */
+function wd_max_severity(array $events)
+{
+    $rank = array('info' => 1, 'warning' => 2, 'critical' => 3);
+    $max  = '';
+    foreach ($events as $e) {
+        $s = isset($e['severity']) ? $e['severity'] : '';
+        if (isset($rank[$s]) && ($max === '' || $rank[$s] > $rank[$max])) {
+            $max = $s;
+        }
+    }
+    return $max;
+}
+
+/**
+ * Sends a batch of events over all channels (text for ntfy, HTML for mail).
+ */
+function wd_send_events($title, array $events, $priority, &$errors)
+{
+    return wd_send($title, wd_format_events_text($events), $priority, $errors, array(
+        'html' => wd_format_events_html($events),
+        'tag'  => wd_max_severity($events),
+    ));
 }
 
 function wd_process_notifications(&$log)
@@ -961,7 +1259,7 @@ function wd_process_notifications(&$log)
     $crit = wd_pending(true);
     if ($crit) {
         $title = '[' . wd_site_name() . '] ' . wd_l('N_CRITICAL_TITLE');
-        if (wd_send($title, wd_format_events($crit), 5, $errs)) {
+        if (wd_send_events($title, $crit, 5, $errs)) {
             wd_mark_notified($crit);
             wd_set('st_last_notify_critical', time());
         }
@@ -973,8 +1271,8 @@ function wd_process_notifications(&$log)
     if ($rest) {
         $waited = time() - (int) wd_get('st_last_notify');
         if ($waited >= (int) wd_get('notify_interval')) {
-            $title = '[' . wd_site_name() . '] ' . sprintf(wd_l('N_DIGEST_TITLE'), count($rest));
-            if (wd_send($title, wd_format_events($rest), 3, $errs)) {
+            $title = '[' . wd_site_name() . '] ' . sprintf(wd_l(count($rest) === 1 ? 'N_DIGEST_TITLE_ONE' : 'N_DIGEST_TITLE'), count($rest));
+            if (wd_send_events($title, $rest, 3, $errs)) {
                 wd_mark_notified($rest);
                 wd_set('st_last_notify', time());
             }
@@ -1069,6 +1367,7 @@ function wd_satellite_build_response()
         'wbce_version'    => wd_installed_version(),
         'php_version'     => PHP_VERSION,
         'latest_release'  => wd_get('st_latest_release'),
+        'admin_url'       => defined('ADMIN_URL') ? ADMIN_URL : '',
         'events'          => $out,
         'reported_at'     => time(),
     );
@@ -1138,7 +1437,7 @@ function wd_satellite_by_trigger_token($token)
     if ($token === '') {
         return null;
     }
-    $rows = wd_rows("SELECT * FROM `" . WD_TBL_SATELLITES . "` WHERE `trigger_token`='" . wd_esc($token) . "' LIMIT 1");
+    $rows = wd_rows("SELECT * FROM `" . WD_TBL_SATELLITES . "` WHERE `trigger_token`=? LIMIT 1", array((string) $token));
     return $rows ? $rows[0] : null;
 }
 
@@ -1153,8 +1452,8 @@ function wd_satellite_add($name, $url, $apiKey, $pollInterval = 0)
     $token = wd_gen_token(24);
     $ok = wd_query("INSERT INTO `" . WD_TBL_SATELLITES . "`
         (`name`, `url`, `api_key`, `trigger_token`, `poll_interval`, `enabled`, `created`)
-        VALUES ('" . wd_esc(wd_cut($name, 100)) . "', '" . wd_esc(wd_cut($url, 255)) . "', '" . wd_esc($apiKey) . "',
-                '" . wd_esc($token) . "', " . (int) $pollInterval . ", 1, " . time() . ")") !== false;
+        VALUES (?, ?, ?, ?, ?, 1, ?)",
+        array(wd_cut($name, 100), wd_cut($url, 255), (string) $apiKey, $token, (int) $pollInterval, time())) !== false;
     return $ok ? $token : false;
 }
 
@@ -1167,16 +1466,19 @@ function wd_satellite_update($id, array $fields)
 {
     $allowed = array('name', 'url', 'api_key', 'trigger_token', 'poll_interval', 'enabled', 'urgent',
                       'last_polled', 'last_status', 'last_error', 'last_data');
-    $set = array();
+    $set    = array();
+    $params = array();
     foreach ($fields as $k => $v) {
         if (in_array($k, $allowed, true)) {
-            $set[] = "`" . $k . "`='" . wd_esc($v) . "'";
+            $set[]    = "`" . $k . "`=?";
+            $params[] = (string) $v;
         }
     }
     if (!$set) {
         return false;
     }
-    return wd_query("UPDATE `" . WD_TBL_SATELLITES . "` SET " . implode(', ', $set) . " WHERE `id`=" . (int) $id) !== false;
+    $params[] = (int) $id;
+    return wd_query("UPDATE `" . WD_TBL_SATELLITES . "` SET " . implode(', ', $set) . " WHERE `id`=?", $params) !== false;
 }
 
 function wd_satellite_delete($id)
@@ -1194,8 +1496,9 @@ function wd_satellite_delete($id)
 function wd_sat_poll_log($satId, $result, $severity, $urgent, $ms, $error = '')
 {
     wd_query("INSERT INTO `" . WD_TBL_SAT_POLLS . "` (`sat_id`, `polled_at`, `result`, `severity`, `urgent`, `ms`, `error`)
-        VALUES (" . (int) $satId . ", " . time() . ", '" . ($result === 'fail' ? 'fail' : 'ok') . "', '" . wd_esc($severity) . "', "
-        . ($urgent ? 1 : 0) . ", " . max(0, (int) $ms) . ", '" . wd_esc(wd_cut($error, 255)) . "')");
+        VALUES (?, ?, ?, ?, ?, ?, ?)",
+        array((int) $satId, time(), $result === 'fail' ? 'fail' : 'ok', (string) $severity,
+              $urgent ? 1 : 0, max(0, (int) $ms), wd_cut($error, 255)));
 }
 
 /**
@@ -1227,6 +1530,7 @@ function wd_hub_poll_one(array $sat)
     $imported = 0;
     $rank     = array('' => 0, 'info' => 1, 'warning' => 2, 'critical' => 3);
     $maxSev   = '';
+    $hubFeeds = wd_hub_watches_feeds();
     if (!empty($data['events']) && is_array($data['events'])) {
         foreach ($data['events'] as $e) {
             if (empty($e['id'])) {
@@ -1236,7 +1540,16 @@ function wd_hub_poll_one(array $sat)
             $title = '[' . $sat['name'] . '] ' . (isset($e['title']) ? $e['title'] : '');
             $sev   = isset($e['severity']) && in_array($e['severity'], array('info', 'warning', 'critical'), true) ? $e['severity'] : 'info';
             $cat   = isset($e['category']) ? $e['category'] : 'satellite';
-            if (wd_add_event($cat, $sev, $key, $title, isset($e['message']) ? $e['message'] : '')) {
+            $msg   = isset($e['message']) ? (string) $e['message'] : '';
+            if ($cat === 'feed') {
+                // Forum posts are the same for every installation: report them once.
+                if ($hubFeeds) {
+                    continue;
+                }
+                $key   = 'satfeed:' . sha1((isset($e['title']) ? $e['title'] : '') . '|' . $msg);
+                $title = isset($e['title']) ? $e['title'] : '';
+            }
+            if (wd_add_event($cat, $sev, $key, $title, $msg)) {
                 $imported++;
                 if ($rank[$sev] > $rank[$maxSev]) {
                     $maxSev = $sev;
@@ -1250,10 +1563,55 @@ function wd_hub_poll_one(array $sat)
             'wbce_version'   => isset($data['wbce_version']) ? $data['wbce_version'] : '',
             'latest_release' => isset($data['latest_release']) ? $data['latest_release'] : '',
             'php_version'    => isset($data['php_version']) ? $data['php_version'] : '',
+            'admin_url'      => isset($data['admin_url']) && is_string($data['admin_url']) ? wd_cut($data['admin_url'], 255) : '',
         )),
     ));
     wd_sat_poll_log($sat['id'], 'ok', $maxSev, $urgent, $ms);
     return $imported;
+}
+
+/**
+ * Backend (login) URL of a satellite. Prefers the ADMIN_URL the satellite
+ * reported (0.8.0+), but only on the same host as its endpoint, so a
+ * satellite cannot plant a link to another site. Older satellites: derived
+ * from the endpoint URL. '' if neither works.
+ */
+function wd_sat_backend_url(array $sat)
+{
+    $api  = (string) $sat['url'];
+    $host = strtolower((string) parse_url($api, PHP_URL_HOST));
+    if ($host === '') {
+        return '';
+    }
+    $data = json_decode((string) (isset($sat['last_data']) ? $sat['last_data'] : ''), true);
+    if (is_array($data) && !empty($data['admin_url']) && is_string($data['admin_url'])) {
+        $u = rtrim($data['admin_url'], '/') . '/';
+        if (wd_is_valid_url($u) && strtolower((string) parse_url($u, PHP_URL_HOST)) === $host) {
+            return $u;
+        }
+    }
+    $base = preg_replace('#/modules/[^/]+/satellite_api\.php(?:[?\#].*)?$#i', '', $api);
+    if ($base === $api || !wd_is_valid_url($base . '/admin/')) {
+        return '';
+    }
+    return $base . '/admin/';
+}
+
+/**
+ * True if this installation checks at least one forum feed itself. A Hub
+ * that does drops the feed events of its satellites (same posts again).
+ */
+function wd_hub_watches_feeds()
+{
+    if (wd_get('chk_feeds') !== '1') {
+        return false;
+    }
+    foreach (wd_get_json('feeds') as $feed) {
+        if (!empty($feed['enabled']) && !empty($feed['url'])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function wd_hub_due_satellites($force = false)

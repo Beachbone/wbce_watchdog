@@ -8,7 +8,7 @@
  * so the visitor never waits for network calls.
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+

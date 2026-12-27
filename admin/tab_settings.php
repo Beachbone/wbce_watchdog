@@ -7,7 +7,7 @@
  * Included by tool.php, which provides all $wd* view variables.
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -53,6 +53,12 @@ $wdSel = function ($name, $id, array $options, $current, $hintId = '') {
 
 <?php echo wd_accordion_start('chk_feeds', wd_get('chk_feeds') === '1', wd_l('F_CHK_FEEDS'), wd_l('F_CHK_FEEDS_HINT')); ?>
     <div class="wd-pad">
+        <?php if (wd_mode() === 'satellite' || wd_mode() === 'hub'): ?>
+        <div class="alertbox_info wd-feed-note">
+            <span class="signal-icon"><i class="fa fa-info-circle" aria-hidden="true"></i></span>
+            <?php echo wd_h(wd_l(wd_mode() === 'hub' ? 'F_FEEDS_NOTE_HUB' : 'F_FEEDS_NOTE_SAT')); ?>
+        </div>
+        <?php endif; ?>
         <div class="wd-feeds" id="wd-feeds">
             <?php $i = 0; foreach ($wdFeeds as $f) { echo wd_feed_row($i++, isset($f['label']) ? $f['label'] : '', isset($f['url']) ? $f['url'] : '', !empty($f['enabled'])); } ?>
         </div>

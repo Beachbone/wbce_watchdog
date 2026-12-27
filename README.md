@@ -4,7 +4,7 @@ Admin-Tool für [WBCE CMS](https://wbce.org): prüft die eigene Installation im 
 
 *English summary [below](#english).*
 
-**Version:** 0.7.0 · **WBCE:** 1.5+ (getestet mit 1.5.4, 1.6.10 und 1.7.0-DEV) · **Lizenz:** GPL-2.0-or-later
+**Version:** 0.8.0 · **WBCE:** 1.5+ (getestet mit 1.5.4, 1.6.10 und 1.7.0-DEV) · **Lizenz:** GPL-2.0-or-later
 
 ## Was geprüft wird
 
@@ -22,13 +22,13 @@ Jede Prüfung lässt sich einzeln abschalten.
 
 ## Mehrere Installationen (Federation)
 
-Eine Installation kann als **Hub** andere als **Satelliten** abfragen und deren Ereignisse gesammelt melden. Der Reiter „Satelliten“ zeigt Zustand, Verlauf (48 Stunden bis 1 Jahr), Verfügbarkeit und Ausfälle.
+Eine Installation kann als **Hub** andere als **Satelliten** abfragen und deren Ereignisse gesammelt melden. Der Reiter „Satelliten“ zeigt Zustand, Verlauf (48 Stunden bis 1 Jahr), Verfügbarkeit und Ausfälle, dazu einen Link zur Anmeldeseite jedes Satelliten. Forumsbeiträge meldet der Hub nur einmal, auch wenn mehrere Satelliten sie finden.
 
 Der Verlauf ist so fein wie das Abfrage-Intervall und ersetzt keine minutengenaue Erreichbarkeitsmessung.
 
 ## Installation
 
-1. `wbce_watchdog_0.7.0.zip` aus dem [aktuellen Release](https://github.com/Beachbone/wbce_watchdog/releases/latest) laden. Bitte nicht „Source code (zip)“ verwenden: Dort liegen die Dateien in einem Unterordner.
+1. `wbce_watchdog_0.8.0.zip` aus dem [aktuellen Release](https://github.com/Beachbone/wbce_watchdog/releases/latest) laden. Bitte nicht „Source code (zip)“ verwenden: Dort liegen die Dateien in einem Unterordner.
 2. Im Backend unter *Erweiterungen → Module* hochladen.
 3. *Admin-Tools → WBCE Watchdog* öffnen, unter *Einstellungen* einen Benachrichtigungskanal einrichten und im Reiter *Status* eine Testnachricht senden.
 
@@ -63,7 +63,7 @@ Admin tool for WBCE CMS that checks an installation in the background, triggered
 
 One installation can act as a **hub** and monitor others as **satellites**, including status history and availability.
 
-**Install:** download `wbce_watchdog_0.7.0.zip` from the [latest release](https://github.com/Beachbone/wbce_watchdog/releases/latest) (not "Source code") and upload it under *Add-ons → Modules*. The backend is available in German and English, the bundled guide in German only.
+**Install:** download `wbce_watchdog_0.8.0.zip` from the [latest release](https://github.com/Beachbone/wbce_watchdog/releases/latest) (not "Source code") and upload it under *Add-ons → Modules*. The backend is available in German and English, the bundled guide in German only.
 
 ## Lizenz / License
 

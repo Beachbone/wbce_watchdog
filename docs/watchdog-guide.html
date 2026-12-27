@@ -7,7 +7,7 @@
   tool.php (wd_guide_url()).
 
   @module    wbce_watchdog
-  @version   0.7.0
+  @version   0.8.0
   @author    Jürgen Auerbach
   @license   GNU General Public License
   @platform  WBCE 1.5+
@@ -247,7 +247,7 @@
       <div class="icon"><svg class="ic" viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>
       <div>
         <h1>WBCE Watchdog</h1>
-        <div class="ver">Einrichtungsanleitung · Version 0.7.0</div>
+        <div class="ver">Einrichtungsanleitung · Version 0.8.0</div>
       </div>
     </div>
   </div>
@@ -282,7 +282,7 @@
           <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Installation</div>
           <p class="lead">Der Watchdog wird wie jedes andere WBCE-Modul über den regulären Modul-Upload installiert – kein Zugriff auf den Server nötig.</p>
           <div class="sz-list">
-            <div class="sz-row"><span class="num">1</span><span class="txt">ZIP-Datei des Moduls bereithalten (<code>wbce_watchdog_0.7.0.zip</code>).</span></div>
+            <div class="sz-row"><span class="num">1</span><span class="txt">ZIP-Datei des Moduls bereithalten (<code>wbce_watchdog_0.8.0.zip</code>).</span></div>
             <div class="sz-row"><span class="num">2</span><span class="txt">Im Backend zu <b>Erweiterungen → Module</b> wechseln.</span></div>
             <div class="sz-row"><span class="num">3</span><span class="txt">„Modul hochladen" wählen und die ZIP-Datei auswählen.</span></div>
             <div class="sz-row"><span class="num">4</span><span class="txt">Nach der Installation erscheint <b>WBCE Watchdog</b> unter <b>Admin-Tools</b> in der linken Navigation.</span></div>
@@ -386,6 +386,7 @@
               <div>
                 <h3>Testen</h3>
                 <p>Zurück zum Tab <b>Status</b> und auf <b>Testnachricht senden</b> klicken. Innerhalb weniger Sekunden sollte die Push-Benachrichtigung auf dem Handy erscheinen. Kommt nichts an, siehe <a href="#faq">Problembehandlung</a>.</p>
+                <p>Echte Meldungen sind nach Schweregrad sortiert und, im Hub-Modus, nach Installation gruppiert. Am Ende jeder Meldung steht ein Link zur Anmeldeseite des Backends; die Meldung selbst öffnet beim Antippen nur ntfy, damit du sie auch ohne Anmeldung lesen kannst. Sehr lange Meldungen kürzt der Watchdog, damit ntfy sie nicht als Dateianhang zustellt; der Rest steht im Backend.</p>
               </div>
             </div>
           </div>
@@ -407,6 +408,7 @@
             <div class="sz-switch"><div class="sz-switch-track"></div><div class="sz-switch-handle"></div></div>
           </div>
           <div class="field" style="margin-top:10px; max-width:320px"><div class="k">Empfänger</div><div class="v">deine-adresse@example.com</div></div>
+          <p style="margin-top:10px">Die Mail kommt als HTML mit Textfassung: Schweregrad und Kategorie stehen vor jeder Meldung, Links sind anklickbar, am Ende führt ein Link zur Ereignisliste im Backend.</p>
         </div>
       </section>
 
@@ -435,6 +437,10 @@
             <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
             <div><p>Ein Satellit überträgt beim Ping keine Daten – nur ein „Hol mich ab" ans Hub. Die eigentlichen Ereignisse holt sich der Hub erst beim nächsten Abfragen.</p></div>
           </div>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><b>Forumsbeiträge kommen nur einmal.</b><p>Ein neuer Beitrag im WBCE-Forum ist für alle Installationen derselbe. Überwacht der Hub die Feeds selbst, verwirft er die Feed-Meldungen seiner Satelliten. Ohne eigene Feeds übernimmt er sie, jeden Beitrag aber nur einmal, auch wenn ihn mehrere Satelliten finden. Auf den Satelliten kann die Feed-Überwachung deshalb an bleiben oder aus sein.</p></div>
+          </div>
         </div>
       </section>
 
@@ -446,7 +452,7 @@
 
           <div class="sz-list">
             <div class="sz-row"><span class="num">1</span><span class="txt"><b>Verteilung:</b> Die Leiste oben zeigt, wie viele Satelliten nicht erreichbar sind, ein Update brauchen, in Ordnung oder deaktiviert sind.</span></div>
-            <div class="sz-row"><span class="num">2</span><span class="txt"><b>Zeile pro Satellit:</b> Name, Adresse, Zustand und der Grund in Klartext – z. B. „Nicht erreichbar seit gestern 19:27" oder „Update fällig: 1.6.7 → 1.6.11". Satelliten mit Problemen stehen oben.</span></div>
+            <div class="sz-row"><span class="num">2</span><span class="txt"><b>Zeile pro Satellit:</b> Name, Adresse, Zustand und der Grund in Klartext – z. B. „Nicht erreichbar seit gestern 19:27" oder „Update fällig: 1.6.7 → 1.6.11". Satelliten mit Problemen stehen oben. Der Link <b>Backend</b> unter der Adresse öffnet die Anmeldeseite des Satelliten in einem neuen Fenster.</span></div>
             <div class="sz-row"><span class="num">3</span><span class="txt"><b>Verlaufsstreifen:</b> Jeder Balken fasst einen Abschnitt zusammen. Rechts steht die Verfügbarkeit im gewählten Zeitraum in Prozent (erfolgreiche ÷ alle Abfragen).</span></div>
             <div class="sz-row"><span class="num">4</span><span class="txt"><b>Alle jetzt abfragen</b> holt sofort den aktuellen Stand aller aktiven Satelliten, unabhängig vom Intervall.</span></div>
           </div>
@@ -476,7 +482,7 @@
             <li>Liste der Ausfälle: erste fehlgeschlagene Abfrage, Dauer, Ursache</li>
             <li>Antwortzeit der letzten 48 Abfragen</li>
             <li>die letzten Ereignisse, die dieser Satellit gemeldet hat</li>
-            <li>Knöpfe <b>Jetzt abfragen</b> und <b>Verbindung bearbeiten</b> (springt zum Eintrag im Tab Federation)</li>
+            <li>Knöpfe <b>Jetzt abfragen</b>, <b>Im Backend anmelden</b> (Anmeldeseite des Satelliten, neues Fenster) und <b>Verbindung bearbeiten</b> (springt zum Eintrag im Tab Federation)</li>
           </ul>
 
           <div class="sz-alert is-warn">
@@ -577,7 +583,7 @@
 
   <footer id="support">
     <div class="inner fwrap">
-      <span>WBCE Watchdog · Version 0.7.0 · GNU General Public License · Jürgen Auerbach</span>
+      <span>WBCE Watchdog · Version 0.8.0 · GNU General Public License · Jürgen Auerbach</span>
       <a class="sz-save-btn" href="https://www.paypal.com/paypalme/WBCECMS" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>Entwicklung unterstützen
       </a>

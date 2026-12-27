@@ -8,7 +8,7 @@
  * Included by tool.php, which provides all $wd* view variables.
  *
  * @module    wbce_watchdog
- * @version   0.7.0
+ * @version   0.8.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -243,6 +243,7 @@ if ($wdSatSel):
             <input type="hidden" name="range" value="<?php echo wd_h($wdRange); ?>">
             <button type="submit" class="button ico-save" data-wd-busy="<?php echo wd_h(wd_l('BUSY_POLL')); ?>"><i class="fa fa-refresh" aria-hidden="true"></i> <?php echo wd_h(wd_l('BTN_POLL_ONE')); ?></button>
         </form>
+        <?php $wdLogin = wd_sat_backend_url($sat); if ($wdLogin !== ''): ?><a class="button toggler" href="<?php echo wd_h($wdLogin); ?>" target="_blank" rel="noopener noreferrer"><i class="fa fa-sign-in" aria-hidden="true"></i> <?php echo wd_h(wd_l('BTN_SAT_LOGIN')); ?><span class="sr-only"> <?php echo wd_h('(' . wd_l('A11Y_NEW_WINDOW') . ')'); ?></span></a><?php endif; ?>
         <a class="button toggler" href="<?php echo wd_h($wdToolUrl . '&tab=federation#wd-sat-' . $sid); ?>"><i class="fa fa-pencil" aria-hidden="true"></i> <?php echo wd_h(wd_l('BTN_EDIT_SAT')); ?></a>
     </div>
 </div>
@@ -403,6 +404,7 @@ $wdTotal = count($wdRows);
             <div class="wd-hist-name">
                 <a href="<?php echo wd_h($wdSatTab . '&sat=' . $sid . '&range=' . $wdRange); ?>"><?php echo wd_h($sat['name']); ?></a>
                 <span class="wd-mono"><?php echo wd_h(preg_replace('#^https?://([^/]+).*$#i', '$1', $sat['url'])); ?></span>
+                <?php $wdLogin = wd_sat_backend_url($sat); if ($wdLogin !== ''): ?><a class="wd-sat-login" href="<?php echo wd_h($wdLogin); ?>" target="_blank" rel="noopener noreferrer"><i class="fa fa-sign-in" aria-hidden="true"></i> <?php echo wd_h(wd_l('SAT_LOGIN_SHORT')); ?><span class="sr-only"> <?php echo wd_h(sprintf(wd_l('SAT_LOGIN_A11Y'), $sat['name'])); ?></span></a><?php endif; ?>
                 <span><?php echo wd_sat_badge($row['state']); ?></span>
             </div>
             <div class="wd-hist-strip">
