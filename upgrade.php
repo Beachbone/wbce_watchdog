@@ -6,7 +6,7 @@
  * so install and upgrade can never drift apart.
  *
  * @module    wbce_watchdog
- * @version   0.8.0
+ * @version   0.9.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -24,3 +24,4 @@ wd_migrate_feeds();
 
 // 0.7.0: poll history table for the Satellites tab is created by wd_install_tables() above.
 // 0.8.0: no schema change (satellites report admin_url inside last_data).
+// 0.9.0: table mod_wbce_watchdog_store (core file check, WBCE 1.6.11+) is created by wd_install_tables() above.

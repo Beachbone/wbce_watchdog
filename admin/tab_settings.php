@@ -7,7 +7,7 @@
  * Included by tool.php, which provides all $wd* view variables.
  *
  * @module    wbce_watchdog
- * @version   0.8.0
+ * @version   0.9.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -90,6 +90,14 @@ $wdSel = function ($name, $id, array $options, $current, $hintId = '') {
         </div>
     </div>
 <?php echo wd_accordion_end(); ?>
+
+<?php if ($wdIntegrity): ?>
+<?php echo wd_accordion_start('chk_integrity', wd_get('chk_integrity') === '1', wd_l('F_CHK_INTEGRITY'), wd_l('F_CHK_INTEGRITY_HINT')); ?>
+    <?php echo wd_row(wd_l('F_INT_SOURCE'), 'wd-int-source',
+        '<input type="text" inputmode="url" name="integrity_source" id="wd-int-source" class="wd-w-l" value="' . wd_h(wd_get('integrity_source')) . '" placeholder="' . wd_h(WD_INTEGRITY_SOURCE) . '" aria-describedby="wd-int-source-hint">',
+        wd_l('F_INT_SOURCE_HINT')); ?>
+<?php echo wd_accordion_end(); ?>
+<?php endif; ?>
 
 <h2 class="wd-group-title"><?php echo wd_h(wd_l('SEC_NOTIFY')); ?></h2>
 

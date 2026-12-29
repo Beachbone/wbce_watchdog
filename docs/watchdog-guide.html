@@ -7,7 +7,7 @@
   tool.php (wd_guide_url()).
 
   @module    wbce_watchdog
-  @version   0.8.0
+  @version   0.9.0
   @author    Jürgen Auerbach
   @license   GNU General Public License
   @platform  WBCE 1.5+
@@ -247,13 +247,13 @@
       <div class="icon"><svg class="ic" viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>
       <div>
         <h1>WBCE Watchdog</h1>
-        <div class="ver">Einrichtungsanleitung · Version 0.8.0</div>
+        <div class="ver">Einrichtungsanleitung · Version 0.9.0</div>
       </div>
     </div>
   </div>
 
   <div class="inner intro-block">
-    <p>Der Watchdog prüft deine WBCE-Installation im Hintergrund auf Updates, Sicherheitshinweise, Errorlog-Einträge und Änderungen an Benutzergruppen – und meldet sich nur, wenn wirklich etwas auffällig ist. Diese Anleitung führt dich von der Installation bis zur fertig eingerichteten Push-Benachrichtigung auf dein Handy.</p>
+    <p>Der Watchdog prüft deine WBCE-Installation im Hintergrund auf Updates, Sicherheitshinweise, Errorlog-Einträge und Änderungen an Benutzergruppen, ab WBCE 1.6.11 auch die Kerndateien, und meldet sich nur, wenn wirklich etwas auffällig ist. Diese Anleitung führt dich von der Installation bis zur fertig eingerichteten Push-Benachrichtigung auf dein Handy.</p>
   </div>
 
   <div class="inner layout">
@@ -264,6 +264,7 @@
         <a href="#install"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg>Installation</a>
         <a href="#start"><svg class="ic" viewBox="0 0 24 24"><use href="#i-toggle"/></svg>Erste Schritte</a>
         <a href="#checks"><svg class="ic" viewBox="0 0 24 24"><use href="#i-list"/></svg>Prüfpfade</a>
+        <a href="#integrity"><svg class="ic" viewBox="0 0 24 24"><use href="#i-shield"/></svg>Kerndateien (ab 1.6.11)</a>
         <a href="#ntfy"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bell"/></svg>ntfy einrichten</a>
         <a href="#email"><svg class="ic" viewBox="0 0 24 24"><use href="#i-mail"/></svg>E-Mail</a>
         <a href="#federation"><svg class="ic" viewBox="0 0 24 24"><use href="#i-link"/></svg>Federation</a>
@@ -282,7 +283,7 @@
           <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Installation</div>
           <p class="lead">Der Watchdog wird wie jedes andere WBCE-Modul über den regulären Modul-Upload installiert – kein Zugriff auf den Server nötig.</p>
           <div class="sz-list">
-            <div class="sz-row"><span class="num">1</span><span class="txt">ZIP-Datei des Moduls bereithalten (<code>wbce_watchdog_0.8.0.zip</code>).</span></div>
+            <div class="sz-row"><span class="num">1</span><span class="txt">ZIP-Datei des Moduls bereithalten (<code>wbce_watchdog_0.9.0.zip</code>).</span></div>
             <div class="sz-row"><span class="num">2</span><span class="txt">Im Backend zu <b>Erweiterungen → Module</b> wechseln.</span></div>
             <div class="sz-row"><span class="num">3</span><span class="txt">„Modul hochladen" wählen und die ZIP-Datei auswählen.</span></div>
             <div class="sz-row"><span class="num">4</span><span class="txt">Nach der Installation erscheint <b>WBCE Watchdog</b> unter <b>Admin-Tools</b> in der linken Navigation.</span></div>
@@ -320,10 +321,40 @@
           <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-list"/></svg>Prüfpfade</div>
           <p class="lead">Vier Prüfungen laufen standardmäßig, jede einzeln im Tab „Einstellungen" unter „Prüfpfade" ab-/anschaltbar.</p>
           <div class="checks">
-            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg><b>Core-Update-Check</b></div><p>Vergleicht die installierte Version mit dem aktuellen WBCE-Release auf GitHub.</p></div>
+            <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg><b>Core-Versions-Check</b></div><p>Vergleicht die installierte Version mit dem aktuellen WBCE-Release auf GitHub.</p></div>
             <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg><b>RSS-Feeds</b></div><p>Neue Beiträge in eingetragenen Feeds – standardmäßig die Sicherheitshinweise im WBCE-Forum.</p></div>
             <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-warn"/></svg><b>Errorlog</b></div><p>Liest das Log des Core-Moduls „errorlogger", filtert nach Schweregrad und schwärzt automatisch sensible Inhalte.</p></div>
             <div class="check"><div class="h"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg><b>Benutzergruppen</b></div><p>Erkennt Mitgliederänderungen. Kritische Gruppen (Standard: Administratoren) melden sofort.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="integrity">
+        <span class="eyebrow">Ab WBCE 1.6.11</span>
+        <div class="sz-card-inner">
+          <div class="sz-section-title"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg>Kerndateien</div>
+          <p class="lead">Ab WBCE 1.6.11 vergleicht der Watchdog einmal täglich die Dateien des WBCE-Kerns mit dem signierten Release. Bei älteren Versionen ist dieser Teil ausgeblendet. Andere Zeilenenden (Windows CRLF statt LF, etwa nach einem FTP-Upload im ASCII-Modus) zählen nicht als Änderung.</p>
+          <div class="sz-list">
+            <div class="sz-row"><span class="num">1</span><span class="txt">Der Watchdog lädt die Prüfsummenliste der installierten Version von wbce.org und prüft ihre Signatur. Vertraut wird nur dem fest eingebauten Schlüssel des WBCE-Teams.</span></div>
+            <div class="sz-row"><span class="num">2</span><span class="txt">Er vergleicht jede Kerndatei mit der Liste. Unveränderte Dateien werden nur neu berechnet, wenn sich Größe oder Zeitstempel ändern, alle sieben Tage auch vollständig.</span></div>
+            <div class="sz-row"><span class="num">3</span><span class="txt">Er sucht im Hauptverzeichnis, in den Kernordnern, in <code>media/</code> und in Ordnern, die nicht zu WBCE gehören, nach Dateien, die dort nicht hingehören.</span></div>
+            <div class="sz-row"><span class="num">4</span><span class="txt">Neue Abweichungen meldet er gesammelt, eine Meldung je Schweregrad.</span></div>
+          </div>
+          <ul>
+            <li><b>Kritisch:</b> eine Kerndatei wurde verändert, oder es liegt eine unbekannte PHP- oder JavaScript-Datei da. JavaScript läuft im Browser der Besucher und kann sie z. B. auf gefälschte Seiten umleiten. Ebenso eine Kopie der <code>config.php</code> mit fremder Endung (etwa <code>config.php.old</code>) oder unter anderem Namen im Hauptverzeichnis (etwa <code>config.xyz</code>): Der Server führt sie nicht aus, sondern liefert sie samt Datenbank-Passwort an jeden aus, der den Namen kennt. In der Vorschau ist das Passwort ausgeblendet.</li>
+            <li><b>Warnung:</b> eine Kerndatei fehlt, eine <code>.htaccess</code> oder <code>.user.ini</code> ist unbekannt, eine unbekannte HTML-Datei, ein Archiv oder eine Datensicherung (<code>.zip</code>, <code>.sql</code>, <code>.bak</code> …) liegt im Webverzeichnis, ein unbekannter Ordner liegt im Hauptverzeichnis, oder ein Core-Modul wurde separat aktualisiert (eine Zeile pro Modul). Ebenso Überbleibsel älterer Versionen: Dateien, die ein früheres Release unverändert mitgebracht hat und die das Update nicht entfernt hat. Ebenso andere Kopien von PHP-Dateien mit fremder Endung (<code>index.php~</code>, <code>tool.php.bak</code>), deren Quelltext abrufbar ist, und ein Ordner im Hauptverzeichnis, den nur alte Versionen hatten (etwa <code>config/</code> bis 1.4.4). Sie deuten nicht auf einen Einbruch hin, alter Code bleibt aber aufrufbar.</li>
+            <li><b>Nur angezeigt:</b> nicht installierte Module, Templates oder Sprachen, Dateien, die ein Modul selbst entfernt hat, und selbst installierte Plugins des Output Filter Dashboards.</li>
+          </ul>
+          <p><code>config.php</code>, <code>temp/</code>, <code>var/</code>, <code>pages/</code> und <code>.well-known/</code> bleiben außen vor. In <code>media/</code> sind HTML-Dateien und Archive normale Downloads; PHP- und JavaScript-Dateien werden dort aber gemeldet. Eine <code>.htaccess</code>, die einen Ordner nur sperrt, wird nicht gemeldet.</p>
+          <p><b>Datei ansehen:</b> Ein Klick auf den Pfad zeigt Größe, Datum, Rechte, Prüfsumme und den Inhalt (die ersten 64 KB) mit Zeilennummern. Typische Schadcode-Stellen sind markiert, etwa Code, der versteckten Inhalt entschlüsselt und ausführt, Programme startet oder Besucher umleitet. Bei ZIP-Archiven zeigt er die Liste der enthaltenen Dateien. Den Inhalt von Datensicherungen zeigt er nicht, weil sie meist personenbezogene Daten enthalten. Die Datei wird dabei nur gelesen, nie ausgeführt.</p>
+          <p><b>Quarantäne:</b> Eine unbekannte Datei lässt sich in der Ansicht nach einer Bestätigung in Quarantäne verschieben. Sie liegt dann gesperrt unter <code>var/modules/wbce_watchdog/quarantine/</code>, ist nicht mehr aufrufbar und lässt sich jederzeit wiederherstellen oder endgültig löschen. Nach einem Einbruch bleibt sie so als Beleg erhalten. Veränderte Kerndateien lassen sich nicht verschieben, sonst könnte die Seite ausfallen; sie spielst du aus dem Release neu ein. Jede Aktion erscheint mit Benutzer bei den Ereignissen. Angekreuzte unbekannte Dateien und Überbleibsel lassen sich auch gemeinsam verschieben; dabei bleiben Dateien liegen, die sich seit der Prüfung geändert haben oder auf die die <code>.htaccess</code> im Hauptverzeichnis verweist (etwa die alte <code>short.php</code> für Kurz-URLs).</p>
+          <div class="sz-alert is-ok">
+            <svg viewBox="0 0 24 24"><use href="#i-check"/></svg>
+            <div><b>Gewollte Änderungen übernehmen.</b><p>Hast du eine Kerndatei bewusst angepasst, etwa die <code>.htaccess</code>, kreuze sie im Reiter „Kerndateien“ an und übernimm sie mit einer kurzen Begründung als eigene Anpassung, auch mehrere auf einmal. Gemerkt wird der jetzige Inhalt: Ändert sich die Datei danach erneut, meldet der Watchdog das wieder. Einen übernommenen Ordner (etwa eine zweite Anwendung) durchsucht er nicht mehr.</p></div>
+          </div>
+          <div class="sz-alert is-warn">
+            <svg viewBox="0 0 24 24"><use href="#i-warn"/></svg>
+            <div><b>Voraussetzungen.</b><p>Die PHP-Erweiterung <b>sodium</b> muss aktiv sein, sonst lassen sich die Signaturen nicht prüfen. Gibt es für die installierte Version noch kein signiertes Release, zeigt der Reiter das an und prüft, sobald eines vorliegt.</p></div>
           </div>
         </div>
       </section>
@@ -583,7 +614,7 @@
 
   <footer id="support">
     <div class="inner fwrap">
-      <span>WBCE Watchdog · Version 0.8.0 · GNU General Public License · Jürgen Auerbach</span>
+      <span>WBCE Watchdog · Version 0.9.0 · GNU General Public License · Jürgen Auerbach</span>
       <a class="sz-save-btn" href="https://www.paypal.com/paypalme/WBCECMS" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>Entwicklung unterstützen
       </a>

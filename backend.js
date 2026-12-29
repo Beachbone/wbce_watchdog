@@ -233,3 +233,51 @@ function wdTogglePw(el) {
         if (e.target.hasAttribute && e.target.hasAttribute('data-wd-strip')) { hide(); }
     });
 })();
+
+/*
+ * Core files tab: "select all" for the accept form. The box only appears
+ * with JavaScript; without it every row is ticked on its own.
+ */
+function wdIntInit() {
+    var all = document.querySelectorAll('.wbce_watchdog-tool .wd-int-all');
+    for (var i = 0; i < all.length; i++) {
+        (function (head) {
+            var form = head.closest('form');
+            var boxes = form.querySelectorAll('input[name="paths[]"]');
+            var sync = function () {
+                var n = 0;
+                for (var j = 0; j < boxes.length; j++) { n += boxes[j].checked ? 1 : 0; }
+                head.checked = n > 0 && n === boxes.length;
+                head.indeterminate = n > 0 && n < boxes.length;
+            };
+            head.hidden = false;
+            head.addEventListener('change', function () {
+                for (var j = 0; j < boxes.length; j++) { boxes[j].checked = head.checked; }
+                sync();
+            });
+            for (var j = 0; j < boxes.length; j++) { boxes[j].addEventListener('change', sync); }
+            sync();
+        })(all[i]);
+    }
+    // Bulk quarantine skips the form check (the reason is only needed for
+    // accepting), so its own confirmation box is checked here; the server
+    // checks it again.
+    var bq = document.querySelectorAll('.wbce_watchdog-tool .wd-int-bq-btn');
+    for (var k = 0; k < bq.length; k++) {
+        bq[k].addEventListener('click', function (e) {
+            var box = this.form ? this.form.querySelector('.wd-int-bq-confirm') : null;
+            if (box && !box.checked) {
+                e.preventDefault();
+                box.required = true;
+                box.reportValidity();
+                box.required = false;
+                box.focus();
+            }
+        });
+    }
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wdIntInit);
+} else {
+    wdIntInit();
+}

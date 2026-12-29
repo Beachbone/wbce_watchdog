@@ -7,7 +7,7 @@
  * Written against the classic $database API so it runs on WBCE 1.5 … 1.7.
  *
  * @module    wbce_watchdog
- * @version   0.8.0
+ * @version   0.9.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -19,13 +19,14 @@ if (defined('WD_FUNCTIONS_LOADED')) {
 }
 define('WD_FUNCTIONS_LOADED', true);
 
-define('WD_VERSION',        '0.8.0');
+define('WD_VERSION',        '0.9.0');
 define('WD_MODULE_DIR',     basename(__DIR__));   // survives the folder being renamed
 define('WD_TBL_SETTINGS',   TABLE_PREFIX . 'mod_wbce_watchdog_settings');
 define('WD_TBL_EVENTS',     TABLE_PREFIX . 'mod_wbce_watchdog_events');
 define('WD_TBL_SEEN',       TABLE_PREFIX . 'mod_wbce_watchdog_seen');
 define('WD_TBL_SATELLITES', TABLE_PREFIX . 'mod_wbce_watchdog_satellites');
 define('WD_TBL_SAT_POLLS',  TABLE_PREFIX . 'mod_wbce_watchdog_sat_polls');
+define('WD_TBL_STORE',     TABLE_PREFIX . 'mod_wbce_watchdog_store');   // large cached data, never loaded with the settings
 define('WD_SAT_HISTORY_DAYS', 400);              // poll history kept for the Satellites tab
 define('WD_LOCK_FILE',      WB_PATH . '/temp/wbce_watchdog.lock');
 define('WD_ERRORLOG',       WB_PATH . '/var/logs/php_error.log.php');
@@ -34,6 +35,9 @@ define('WD_GITHUB_RELEASES','https://github.com/WBCE/WBCE_CMS/releases');
 define('WD_USER_AGENT',     'WBCE-Watchdog/' . WD_VERSION);
 define('WD_ERRORLOG_MAX',   2 * 1024 * 1024);   // never parse more than 2 MB per run
 define('WD_EVENT_LINES',    8);                 // errorlog lines quoted per event
+// Download folder of the signed WBCE releases (keys.json, releases.json).
+// Test location until the final place on wbce.org is decided.
+define('WD_INTEGRITY_SOURCE', 'https://wbce.org/media/releases-test/');
 
 $GLOBALS['wd_settings'] = null;
 $GLOBALS['wd_db_error'] = '';
@@ -262,6 +266,12 @@ function wd_install_tables()
         KEY `sat_time` (`sat_id`, `polled_at`),
         KEY `polled_at` (`polled_at`)
     ) $charset");
+    wd_query("CREATE TABLE IF NOT EXISTS `" . WD_TBL_STORE . "` (
+        `name`    VARCHAR(64) NOT NULL,
+        `value`   LONGTEXT NOT NULL,
+        `updated` INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (`name`)
+    ) $charset");
     return $GLOBALS['wd_db_error'] === '';
 }
 
@@ -298,6 +308,8 @@ function wd_defaults()
         'sat_hub_url'        => '',
         'sat_hub_token'      => '',
         'hub_poll_interval'  => '3600',
+        'chk_integrity'      => '1',            // WBCE 1.6.11+ only
+        'integrity_source'   => WD_INTEGRITY_SOURCE,
     );
 }
 
@@ -402,6 +414,55 @@ function wd_installed_version()
         return WBCE_VERSION;
     }
     return defined('VERSION') ? VERSION : '0.0.0';
+}
+
+/**
+ * True if the installed WBCE core is at least $min. Only the numeric part
+ * counts, so "1.7.0-beta.1" passes for "1.6.11" and "1.7".
+ */
+function wd_core_at_least($min)
+{
+    if (!preg_match('/^v?(\d+(?:\.\d+){0,2})/i', trim(wd_installed_version()), $m)) {
+        return false;
+    }
+    return version_compare($m[1], $min, '>=');
+}
+
+/**
+ * Core file check (integrity.php): signed releases exist from WBCE 1.6.11
+ * on. Below that the feature stays completely hidden.
+ */
+define('WD_INT_MIN_CORE', '1.6.11');
+
+function wd_integrity_supported()
+{
+    return wd_core_at_least(WD_INT_MIN_CORE);
+}
+
+function wd_integrity_load()
+{
+    require_once __DIR__ . '/integrity.php';
+}
+
+/* Large values (manifest, stat cache, results) live in their own table so
+ * wd_settings() - which runs on every request - never loads them. */
+function wd_store_get($name)
+{
+    $rows = wd_rows("SELECT `value` FROM `" . WD_TBL_STORE . "` WHERE `name`=?", array((string) $name));
+    return $rows ? (string) $rows[0]['value'] : '';
+}
+
+function wd_store_set($name, $value)
+{
+    return wd_query("REPLACE INTO `" . WD_TBL_STORE . "` (`name`, `value`, `updated`) VALUES (?, ?, ?)",
+        array((string) $name, (string) $value, time())) !== false;
+}
+
+/** Check wrapper for wd_run(); the integrity check keeps its own daily rhythm. */
+function wd_check_integrity(&$log, $baseline)
+{
+    wd_integrity_load();
+    wd_int_check($log, !empty($log['forced']));
 }
 
 function wd_http_available()
@@ -1252,13 +1313,30 @@ function wd_send_events($title, array $events, $priority, &$errors)
     ));
 }
 
+/**
+ * Subject of the immediate alert: what it is about, from the categories of
+ * the events ("KRITISCH: Kerndateien"), plus their number if more than one.
+ */
+function wd_critical_title(array $events)
+{
+    $cats = array();
+    foreach ($events as $e) {
+        $cats[wd_cat_label(isset($e['category']) ? $e['category'] : '')] = true;
+    }
+    $title = sprintf(wd_l('N_CRITICAL_TITLE'), implode(', ', array_keys($cats)));
+    if (count($events) > 1) {
+        $title .= ' · ' . sprintf(wd_l('N_COUNT'), count($events));
+    }
+    return '[' . wd_site_name() . '] ' . $title;
+}
+
 function wd_process_notifications(&$log)
 {
     $allErrors = array();
 
     $crit = wd_pending(true);
     if ($crit) {
-        $title = '[' . wd_site_name() . '] ' . wd_l('N_CRITICAL_TITLE');
+        $title = wd_critical_title($crit);
         if (wd_send_events($title, $crit, 5, $errs)) {
             wd_mark_notified($crit);
             wd_set('st_last_notify_critical', time());
@@ -1861,6 +1939,9 @@ function wd_run($force = false)
     $log = array('started' => time(), 'baseline' => $baseline ? 1 : 0, 'forced' => $force ? 1 : 0);
 
     $checks = array('update' => 'wd_check_update', 'feeds' => 'wd_check_feeds', 'errorlog' => 'wd_check_errorlog', 'users' => 'wd_check_users');
+    if (wd_integrity_supported()) {
+        $checks['integrity'] = 'wd_check_integrity';
+    }
     foreach ($checks as $key => $fn) {
         if (wd_get('chk_' . $key) !== '1') {
             $log[$key] = 'disabled';

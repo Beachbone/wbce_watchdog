@@ -6,7 +6,7 @@
  * Included by tool.php, which provides all $wd* view variables.
  *
  * @module    wbce_watchdog
- * @version   0.8.0
+ * @version   0.9.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -64,7 +64,7 @@ $wdUpdatePending = $wdLatest !== '' && version_compare($wdLatest, wd_installed_v
                 <th scope="col"><?php echo wd_h(wd_l('COL_RESULT')); ?></th>
             </tr></thead>
             <tbody>
-            <?php foreach (array('update', 'feeds', 'errorlog', 'users', 'notify_critical', 'notify', 'federation') as $k):
+            <?php foreach (array('update', 'feeds', 'errorlog', 'users', 'integrity', 'notify_critical', 'notify', 'federation') as $k):
                 if (!isset($wdLastRun[$k])) { continue; }
                 $wdRow = wd_run_row($k, $wdLastRun[$k]); ?>
                 <tr>

@@ -7,7 +7,7 @@
  * new admin(), no print_footer(), redirects via wd_tool_redirect().
  *
  * @module    wbce_watchdog
- * @version   0.8.0
+ * @version   0.9.0
  * @author    Jürgen Auerbach
  * @license   GNU General Public License
  * @platform  WBCE 1.5+
@@ -166,7 +166,7 @@ if (!function_exists('wd_tool_redirect')) {
         $labels = array(
             'update' => 'F_CHK_UPDATE', 'feeds' => 'F_CHK_FEEDS', 'errorlog' => 'F_CHK_ERRORLOG',
             'users' => 'F_CHK_USERS', 'notify_critical' => 'ST_ROW_NOTIFY_CRITICAL',
-            'notify' => 'ST_ROW_NOTIFY', 'federation' => 'SEC_FEDERATION',
+            'notify' => 'ST_ROW_NOTIFY', 'federation' => 'SEC_FEDERATION', 'integrity' => 'F_CHK_INTEGRITY',
         );
         $row = array(
             'label' => wd_l(isset($labels[$key]) ? $labels[$key] : $key),
@@ -260,6 +260,32 @@ if (!function_exists('wd_tool_redirect')) {
                     $row['class'] = 'muted';
                     $row['icon'] = 'fa-minus-circle';
                 } else {
+                    $row['class'] = 'err';
+                    $row['icon'] = 'fa-times-circle';
+                }
+                break;
+            case 'integrity':
+                if (preg_match('/^ok \((\d+) files\)$/', $raw, $m)) {
+                    $row['text'] = sprintf(wd_l('RUN_INT_OK'), (int) $m[1]);
+                } elseif (preg_match('/^(\d+) findings \((\d+) critical\)$/', $raw, $m)) {
+                    $row['text'] = sprintf(wd_l('RUN_INT_FINDINGS'), (int) $m[1], (int) $m[2]);
+                    // Critical findings, not a failed check: "Kritisch", not "Fehler".
+                    $row['class'] = (int) $m[2] > 0 ? 'critical' : 'warn';
+                    $row['icon'] = (int) $m[2] > 0 ? 'fa-times-circle' : 'fa-exclamation-triangle';
+                } elseif ($raw === 'not due') {
+                    $row['text'] = wd_l('RUN_INT_NOT_DUE');
+                    $row['class'] = 'muted';
+                    $row['icon'] = 'fa-clock-o';
+                } elseif (preg_match('/^unsigned \((.*)\)$/', $raw, $m)) {
+                    $row['text'] = sprintf(wd_l('RUN_INT_UNSIGNED'), $m[1]);
+                    $row['class'] = 'muted';
+                    $row['icon'] = 'fa-minus-circle';
+                } elseif ($raw === 'no sodium') {
+                    $row['text'] = wd_l('RUN_INT_NO_SODIUM');
+                    $row['class'] = 'warn';
+                    $row['icon'] = 'fa-exclamation-triangle';
+                } else {
+                    $row['text'] = strpos($raw, 'error: ') === 0 ? sprintf(wd_l('RUN_INT_ERROR'), substr($raw, 7)) : $raw;
                     $row['class'] = 'err';
                     $row['icon'] = 'fa-times-circle';
                 }
@@ -359,6 +385,20 @@ if (!function_exists('wd_tool_redirect')) {
         }
         wd_set('mail_to', $mail);
 
+        // Only on 1.6.11+: below that the form has no such fields, and saving
+        // must not switch the (hidden) check off.
+        if (wd_integrity_supported()) {
+            wd_set('chk_integrity', $on('chk_integrity'));
+            $src = isset($p['integrity_source']) ? trim($p['integrity_source']) : '';
+            if ($src === '') {
+                $src = WD_INTEGRITY_SOURCE;
+            } elseif (!preg_match('#^https://#i', $src) || !wd_is_valid_url($src)) {
+                $warn[] = wd_l('W_BAD_INT_SOURCE');
+                $src = WD_INTEGRITY_SOURCE;
+            }
+            wd_set('integrity_source', rtrim($src, '/') . '/');
+        }
+
         return $warn;
     }
 
@@ -404,7 +444,8 @@ if (!function_exists('wd_tool_redirect')) {
  * Actions (POST + FTAN, then PRG redirect)
  * ------------------------------------------------------------------- */
 
-$wdAction = isset($_POST['wd_action']) ? (string) $_POST['wd_action'] : '';
+$wdAction   = isset($_POST['wd_action']) ? (string) $_POST['wd_action'] : '';
+$wdUserName = $admin->get_display_name() !== '' ? $admin->get_display_name() : $admin->get_username();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wdAction !== '') {
     if (!$admin->checkFTAN()) {
         $admin->print_error(wd_l('FTAN_ERROR'), $wdToolUrl, false);
@@ -439,7 +480,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wdAction !== '') {
             wd_set('st_errorlog_offset', '0');
             wd_set('st_groups', '');
             wd_set('st_update_known', '');
+            wd_set('st_int_reported', '[]');
             wd_tool_redirect($wdToolUrl . '&msg=reset&tab=events');
+            break;
+        case 'integrity_run':
+            if (wd_integrity_supported()) {
+                wd_integrity_load();
+                $fh = @fopen(WD_LOCK_FILE, 'c');
+                if ($fh && !flock($fh, LOCK_EX | LOCK_NB)) {
+                    fclose($fh);
+                    wd_tool_redirect($wdToolUrl . '&msg=locked&tab=integrity');
+                }
+                @set_time_limit(120);
+                $ilog = array();
+                wd_int_check($ilog, true, !empty($_POST['full']));
+                // The Status tab shows the last run per check: this one is newer.
+                $wdRun = wd_get_json('st_last_run');
+                if ($wdRun && isset($ilog['integrity'])) {
+                    $wdRun['integrity'] = $ilog['integrity'];
+                    wd_set('st_last_run', json_encode($wdRun));
+                }
+                if ($fh) { flock($fh, LOCK_UN); fclose($fh); }
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=int_checked&tab=integrity');
+            break;
+        case 'integrity_accept':
+            $ok = 0;
+            if (wd_integrity_supported()) {
+                wd_integrity_load();
+                $paths = isset($_POST['paths']) && is_array($_POST['paths']) ? array_filter($_POST['paths'], 'is_string') : array();
+                $ok = wd_int_accept($paths, isset($_POST['reason']) ? (string) $_POST['reason'] : '', $wdUserName);
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=' . ($ok > 0 ? 'int_accepted' : 'int_accept_failed') . '&tab=integrity');
+            break;
+        case 'integrity_unaccept':
+            if (wd_integrity_supported()) {
+                wd_integrity_load();
+                wd_int_unaccept(isset($_POST['path']) && is_string($_POST['path']) ? $_POST['path'] : '');
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=int_removed&tab=integrity');
+            break;
+        case 'integrity_quarantine':
+            $err = 'unknown';
+            if (wd_integrity_supported() && !empty($_POST['confirm'])) {
+                wd_integrity_load();
+                $err = wd_int_quarantine(isset($_POST['path']) && is_string($_POST['path']) ? $_POST['path'] : '',
+                    isset($_POST['sha']) && is_string($_POST['sha']) ? $_POST['sha'] : '', $wdUserName);
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=' . ($err === '' ? 'int_quarantined' : 'int_q_' . $err) . '&tab=integrity');
+            break;
+        case 'integrity_quarantine_bulk':
+            if (empty($_POST['confirm_q'])) {
+                wd_tool_redirect($wdToolUrl . '&msg=int_bq_confirm&tab=integrity');
+            }
+            $r = array('moved' => array(), 'errors' => array());
+            if (wd_integrity_supported()) {
+                wd_integrity_load();
+                $paths = isset($_POST['paths']) && is_array($_POST['paths']) ? array_filter($_POST['paths'], 'is_string') : array();
+                // null: the checksum of the last scan must still match
+                $r = wd_int_quarantine_many(array_fill_keys(array_unique($paths), null), $wdUserName);
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=' . ($r['moved'] ? 'int_bq' : 'int_bq_none')
+                . '&n=' . count($r['moved']) . '&s=' . count($r['errors']) . '&tab=integrity');
+            break;
+        case 'integrity_restore':
+            $err = 'unknown';
+            if (wd_integrity_supported()) {
+                wd_integrity_load();
+                $err = wd_int_restore(isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '', $wdUserName);
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=' . ($err === '' ? 'int_restored' : 'int_r_' . $err) . '&tab=integrity');
+            break;
+        case 'integrity_purge':
+            $ok = false;
+            if (wd_integrity_supported() && !empty($_POST['confirm'])) {
+                wd_integrity_load();
+                $ok = wd_int_purge(isset($_POST['id']) && is_string($_POST['id']) ? $_POST['id'] : '', $wdUserName);
+            }
+            wd_tool_redirect($wdToolUrl . '&msg=' . ($ok ? 'int_purged' : 'int_purge_failed') . '&tab=integrity');
             break;
         case 'sat_selftest':
             wd_selftest_auth_header();
@@ -522,6 +640,10 @@ $wdOwnUrl     = wd_satellite_own_url();
 
 $wdActiveTab = isset($_GET['tab']) ? preg_replace('/[^a-z]/', '', $_GET['tab']) : 'status';
 $wdTabKeys   = $wdMode === 'hub' ? array('status', 'satellites', 'settings', 'federation', 'events') : array('status', 'settings', 'federation', 'events');
+$wdIntegrity = wd_integrity_supported();
+if ($wdIntegrity) {
+    array_splice($wdTabKeys, array_search('settings', $wdTabKeys, true), 0, array('integrity'));
+}
 if (!in_array($wdActiveTab, $wdTabKeys, true)) {
     $wdActiveTab = 'status';
 }
@@ -560,7 +682,13 @@ $wdMsgMap = array('saved' => 'MSG_SAVED', 'ran' => 'MSG_RAN', 'locked' => 'MSG_L
                   'key_regen' => 'MSG_KEY_REGEN', 'sat_added' => 'MSG_SAT_ADDED', 'sat_saved' => 'MSG_SAT_SAVED',
                   'sat_deleted' => 'MSG_SAT_DELETED', 'sat_polled' => 'MSG_SAT_POLLED', 'sat_invalid' => 'MSG_SAT_INVALID',
                   'selftest_done' => 'MSG_SELFTEST_DONE', 'sat_polled_one' => 'MSG_SAT_POLLED_ONE',
-                  'sat_poll_failed' => 'MSG_SAT_POLL_FAILED');
+                  'sat_poll_failed' => 'MSG_SAT_POLL_FAILED', 'int_checked' => 'MSG_INT_CHECKED',
+                  'int_accepted' => 'MSG_INT_ACCEPTED', 'int_accept_failed' => 'MSG_INT_ACCEPT_FAILED',
+                  'int_removed' => 'MSG_INT_REMOVED', 'int_quarantined' => 'MSG_INT_QUARANTINED',
+                  'int_q_unknown' => 'MSG_INT_Q_UNKNOWN', 'int_q_changed' => 'MSG_INT_Q_CHANGED', 'int_q_failed' => 'MSG_INT_Q_FAILED',
+                  'int_restored' => 'MSG_INT_RESTORED', 'int_r_unknown' => 'MSG_INT_R_UNKNOWN', 'int_r_exists' => 'MSG_INT_R_EXISTS',
+                  'int_r_failed' => 'MSG_INT_R_FAILED', 'int_purged' => 'MSG_INT_PURGED', 'int_purge_failed' => 'MSG_INT_PURGE_FAILED',
+                  'int_bq' => 'MSG_INT_BQ', 'int_bq_none' => 'MSG_INT_BQ_NONE', 'int_bq_confirm' => 'MSG_INT_BQ_CONFIRM');
 
 $wdSelftestAt  = (int) wd_get('st_selftest_at');
 $wdSelftestOk  = wd_get('st_selftest_auth') === '1';
@@ -572,11 +700,27 @@ $wdNotifyIntervals = array(0 => 'INT_IMMEDIATE') + $wdCheckIntervals;
 $wdTabs = array(
     'status'     => array('fa-heartbeat', 'TAB_STATUS'),
     'satellites' => array('fa-server', 'TAB_SATELLITES'),
+    'integrity'  => array('fa-file-code-o', 'TAB_INTEGRITY'),
     'settings'   => array('fa-cog', 'TAB_SETTINGS'),
     'federation' => array('fa-sitemap', 'SEC_FEDERATION'),
     'events'     => array('fa-list-alt', 'SEC_EVENTS'),
 );
-$wdTabs = array_intersect_key($wdTabs, array_flip($wdTabKeys));
+$wdTabs = array_merge(array_flip($wdTabKeys), array_intersect_key($wdTabs, array_flip($wdTabKeys)));
+// Core file findings that still need a look, shown as a count on the tab.
+$wdIntOpen = 0;
+$wdIntCrit = false;
+if ($wdIntegrity && wd_get('chk_integrity') === '1') {
+    wd_integrity_load();
+    $wdIntResult = wd_int_result();
+    if (isset($wdIntResult['raw'])) {
+        foreach (wd_int_classify($wdIntResult['raw'], wd_int_cached_manifest_files()) as $f) {
+            if ($f['severity'] === 'critical' || $f['severity'] === 'warning') {
+                $wdIntOpen++;
+                $wdIntCrit = $wdIntCrit || $f['severity'] === 'critical';
+            }
+        }
+    }
+}
 // Satellites needing attention, shown as a count on the tab.
 $wdSatProblems = 0;
 if ($wdMode === 'hub') {
@@ -602,6 +746,7 @@ if (!(defined('WBCE_VERSION') && version_compare(WBCE_VERSION, '1.7', '>=')) && 
         <li><a class="tab<?php echo $wdSel ? ' sel' : ''; ?>" href="<?php echo wd_h($wdToolUrl . '&tab=' . $wdKey); ?>"<?php echo $wdSel ? ' aria-current="page"' : ''; ?>>
             <i class="fa <?php echo $wdTab[0]; ?>" aria-hidden="true"></i> <?php echo wd_h(wd_l($wdTab[1])); ?>
             <?php if ($wdKey === 'satellites' && $wdSatProblems > 0): ?><span class="cp-badge cp-badge--stop"><?php echo (int) $wdSatProblems; ?><span class="sr-only"> <?php echo wd_h(wd_l('SAT_PROBLEMS')); ?></span></span><?php endif; ?>
+            <?php if ($wdKey === 'integrity' && $wdIntOpen > 0): ?><span class="cp-badge cp-badge--<?php echo $wdIntCrit ? 'stop' : 'warn'; ?>"><?php echo (int) $wdIntOpen; ?><span class="sr-only"> <?php echo wd_h(wd_l('INT_OPEN_A11Y')); ?></span></span><?php endif; ?>
             <?php if ($wdKey === 'events' && $wdPending > 0): ?><span class="cp-badge cp-badge--warn"><?php echo (int) $wdPending; ?><span class="sr-only"> <?php echo wd_h(wd_l('ST_PENDING')); ?></span></span><?php endif; ?>
         </a></li>
         <?php endforeach; ?>
@@ -613,10 +758,19 @@ if (!(defined('WBCE_VERSION') && version_compare(WBCE_VERSION, '1.7', '>=')) && 
 <div class="cp-pane-inlay">
 
 <?php if ($wdMsg !== '' && isset($wdMsgMap[$wdMsg])):
-    $wdIsWarn = in_array($wdMsg, array('test_err', 'locked', 'sat_invalid', 'sat_poll_failed'), true); ?>
+    $wdIsWarn = in_array($wdMsg, array('test_err', 'locked', 'sat_invalid', 'sat_poll_failed', 'int_accept_failed', 'int_q_unknown',
+        'int_q_changed', 'int_q_failed', 'int_r_unknown', 'int_r_exists', 'int_r_failed', 'int_purge_failed',
+        'int_bq_none', 'int_bq_confirm'), true);
+    $wdMsgText = wd_l($wdMsgMap[$wdMsg]);
+    if ($wdMsg === 'int_bq') {
+        $wdMsgText = sprintf($wdMsgText, isset($_GET['n']) ? (int) $_GET['n'] : 0);
+    }
+    if (in_array($wdMsg, array('int_bq', 'int_bq_none'), true) && !empty($_GET['s'])) {
+        $wdMsgText .= ' ' . sprintf(wd_l('MSG_INT_BQ_SKIPPED'), (int) $_GET['s']);
+    } ?>
     <div class="<?php echo $wdIsWarn ? 'alertbox_warning' : 'alertbox_success'; ?>" role="<?php echo $wdIsWarn ? 'alert' : 'status'; ?>">
         <span class="signal-icon"><i class="fa <?php echo $wdIsWarn ? 'fa-exclamation-triangle' : 'fa-check-circle'; ?>" aria-hidden="true"></i></span>
-        <?php echo wd_h(wd_l($wdMsgMap[$wdMsg]));
+        <?php echo wd_h($wdMsgText);
         foreach ($wdTestErrors as $e) { echo '<div>' . wd_h($e) . '</div>'; }
         foreach ($wdWarn as $w) { echo '<div><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> ' . wd_h($w) . '</div>'; }
         if ($wdNewTrigger) { ?>
